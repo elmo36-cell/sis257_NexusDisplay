@@ -17,6 +17,7 @@ import { PantallasModule } from './pantallas/pantallas.module';
 import { ProveedoresModule } from './proveedores/proveedores.module';
 import { UsuariosModule } from './usuarios/usuarios.module';
 import { VentasModule } from './ventas/ventas.module';
+import { ClientesModule } from './clientes/clientes.module';
 
 @Module({
   imports: [
@@ -46,6 +47,7 @@ import { VentasModule } from './ventas/ventas.module';
     ProveedoresModule,
     UsuariosModule,
     VentasModule,
+    ClientesModule,
   ],
   controllers: [AppController],
   providers: [AppService],

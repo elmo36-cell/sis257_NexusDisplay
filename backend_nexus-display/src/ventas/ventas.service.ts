@@ -1,4 +1,8 @@
-import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { CreateVentaDto } from './dto/create-venta.dto';
 import { UpdateVentaDto } from './dto/update-venta.dto';
 import { InjectRepository } from '@nestjs/typeorm';
@@ -9,6 +13,7 @@ import { InventarioAlmacen } from '../inventario-almacen/entities/inventario-alm
 import { DetalleVenta } from '../detalles-venta/entities/detalle-venta.entity';
 import { Almacen } from '../almacenes/entities/almacen.entity';
 import { TipoPago } from './enums/tipo-pago.enum';
+import { Cliente } from '../clientes/entities/cliente.entity';
 
 /**
  * Relaciones que devuelvo siempre con una venta completa (usuario, almacén y
@@ -18,6 +23,7 @@ import { TipoPago } from './enums/tipo-pago.enum';
 const RELACIONES_VENTA: FindOptionsRelations<Venta> = {
   usuario: true,
   almacen: true,
+  cliente: true,
   detalles: {
     pantalla: {
       modelo: { marca: true },
@@ -31,6 +37,10 @@ export class VentasService {
   constructor(
     @InjectRepository(Venta)
     private readonly repositorioVentas: Repository<Venta>,
+
+    @InjectRepository(Cliente)
+    private readonly repositorioClientes: Repository<Cliente>,
+
     private readonly fuenteDatos: DataSource,
   ) {}
 
@@ -63,12 +73,22 @@ export class VentasService {
         );
       }
 
-      // 2. Crear la cabecera de la venta
+      // 2. Verificar que el cliente exista
+      const cliente = await ejecutor.manager.findOne(Cliente, {
+        where: { id: datosVenta.idCliente },
+      });
+
+      if (!cliente) {
+        throw new NotFoundException(
+          `El cliente con ID ${datosVenta.idCliente} no existe`,
+        );
+      }
+
+      // 3. Crear la cabecera de la venta
       const venta = new Venta();
+      venta.idCliente = cliente.id;
       venta.idUsuario = datosVenta.idUsuario || 1;
       venta.idAlmacen = datosVenta.idAlmacen;
-      venta.nombreCliente = datosVenta.nombreCliente?.trim() || 'CLIENTE S/N';
-      venta.documentoCliente = datosVenta.documentoCliente?.trim() || '0';
       venta.tipoPago = datosVenta.tipoPago ?? TipoPago.EFECTIVO;
       venta.total = 0;
 
@@ -94,15 +114,13 @@ export class VentasService {
               idAlmacen: datosVenta.idAlmacen,
             },
           })
-        ).map(
-          (inventario): [number, InventarioAlmacen] => [
-            inventario.idPantalla,
-            inventario,
-          ],
-        ),
+        ).map((inventario): [number, InventarioAlmacen] => [
+          inventario.idPantalla,
+          inventario,
+        ]),
       );
 
-      // 3. Procesar cada ítem del detalle y descontar del inventario del almacén
+      // 4. Procesar cada ítem del detalle y descontar del inventario del almacén
       for (const item of datosVenta.detalles) {
         const pantalla = pantallasPorId.get(item.idPantalla);
         if (!pantalla) {
@@ -130,7 +148,9 @@ export class VentasService {
             ? Number(item.precioUnitario)
             : Number(pantalla.precioVenta);
 
-        const subtotal = Number(( Number(item.cantidad) * precioAplicado ).toFixed(2));
+        const subtotal = Number(
+          (Number(item.cantidad) * precioAplicado).toFixed(2),
+        );
         totalAcumulado += subtotal;
 
         // Guardar el detalle de la venta
@@ -144,7 +164,7 @@ export class VentasService {
         await ejecutor.manager.save(DetalleVenta, detalle);
       }
 
-      // 4. Actualizar el total en la cabecera de la venta
+      // 5. Actualizar el total en la cabecera de la venta
       ventaGuardada.total = Number(totalAcumulado.toFixed(2));
       await ejecutor.manager.save(Venta, ventaGuardada);
 
@@ -200,13 +220,23 @@ export class VentasService {
 
   async actualizar(id: number, datosVenta: UpdateVentaDto): Promise<Venta> {
     const venta = await this.obtenerPorId(id);
-    if (datosVenta.nombreCliente !== undefined) {
-      venta.nombreCliente = datosVenta.nombreCliente.trim();
+
+    if (datosVenta.idCliente !== undefined) {
+      const cliente = await this.repositorioClientes.findOneBy({
+        id: datosVenta.idCliente,
+      });
+
+      if (!cliente) {
+        throw new NotFoundException(
+          `El cliente con ID ${datosVenta.idCliente} no existe`,
+        );
+      }
+
+      venta.idCliente = cliente.id;
     }
-    if (datosVenta.documentoCliente !== undefined) {
-      venta.documentoCliente = datosVenta.documentoCliente.trim();
-    }
+
     await this.repositorioVentas.save(venta);
+
     return this.obtenerPorId(id);
   }
 

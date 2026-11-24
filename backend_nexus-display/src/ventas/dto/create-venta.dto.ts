@@ -8,17 +8,15 @@ import {
   IsNotEmpty,
   IsOptional,
   IsPositive,
-  IsString,
-  MaxLength,
   ValidateNested,
 } from 'class-validator';
 import { CreateDetalleVentaDto } from '../../detalles-venta/dto/create-detalle-venta.dto';
 import { TipoPago } from '../enums/tipo-pago.enum';
 
 export class CreateVentaDto {
-  @ApiProperty({required: false, example: 1 })
+  @ApiProperty({ required: false, example: 1 })
   @IsOptional()
-@Type(() => Number)
+  @Type(() => Number)
   @IsNotEmpty({ message: 'El ID del usuario es obligatorio' })
   @IsInt({ message: 'El ID del usuario debe ser un número entero' })
   @IsPositive({ message: 'El ID del usuario debe ser un número positivo' })
@@ -31,34 +29,22 @@ export class CreateVentaDto {
   @IsPositive({ message: 'El ID del almacén debe ser un número positivo' })
   readonly idAlmacen: number;
 
-  @ApiProperty({ required: false })
-  @IsOptional()
-  @IsString({ message: 'El nombre del cliente debe ser de tipo cadena' })
-  @MaxLength(100, {
-    message: 'El nombre del cliente no puede tener más de 100 caracteres',
-  })
-  @Transform(({ value }): string | undefined =>
-    typeof value == 'string' ? value.trim() : value,
-  )
-  readonly nombreCliente?: string;
-
-  @ApiProperty({ required: false })
-  @IsOptional()
-  @IsString({ message: 'El documento del cliente debe ser de tipo cadena' })
-  @MaxLength(30, {
-    message: 'El documento del cliente no puede tener más de 30 caracteres',
-  })
-  @Transform(({ value }): string | undefined =>
-    typeof value == 'string' ? value.trim() : value,
-  )
-  readonly documentoCliente?: string;
+  @ApiProperty()
+  @Type(() => Number)
+  @IsNotEmpty({ message: 'El ID del Cliente es obligatorio' })
+  @IsInt({ message: 'El ID del Cliente debe ser un número entero' })
+  @IsPositive({ message: 'El ID del Cliente debe ser un número positivo' })
+  readonly idCliente: number;
 
   @ApiProperty({ enum: TipoPago, required: false, default: TipoPago.EFECTIVO })
   @IsOptional()
   @IsEnum(TipoPago, {
-    message: 'El tipo de pago debe ser: EFECTIVO, QR / YAPE, TRANSFERENCIA BANCARIA o TARJETA',
+    message:
+      'El tipo de pago debe ser: EFECTIVO, QR / YAPE, TRANSFERENCIA BANCARIA o TARJETA',
   })
-  @Transform(({ value }): string | undefined => (typeof value === 'string' ? value.trim() : value))
+  @Transform(({ value }): string | undefined =>
+    typeof value === 'string' ? value.trim() : value,
+  )
   readonly tipoPago?: TipoPago;
 
   @ApiProperty({ type: [CreateDetalleVentaDto] })

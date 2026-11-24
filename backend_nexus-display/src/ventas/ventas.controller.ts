@@ -29,10 +29,10 @@ export class VentasController {
   @Roles(RolNombre.ADMIN, RolNombre.VENDEDOR, RolNombre.CLIENTE)
   @Post()
   crear(@Body() datosVenta: CreateVentaDto, @Req() req: any) {
-    // El usuario lo saco de la sesión y no de lo que mande el navegador.
-    const idUsuarioFinal = datosVenta.idUsuario || req.user?.id || 1;
-    // Si es vendedor, ignoro el almacén del formulario y uso el suyo,
-    // así no puede registrar ventas en sucursales que no le tocan.
+    // Obtener el usuario autenticado
+    const idUsuarioFinal = req.user?.id || datosVenta.idUsuario || 1;
+
+    // Si es vendedor, utilizar su almacén asignado
     const idAlmacenFinal =
       req.user?.rol === RolNombre.VENDEDOR && req.user?.idAlmacen
         ? Number(req.user.idAlmacen)

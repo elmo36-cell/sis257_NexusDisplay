@@ -19,7 +19,7 @@ export class ClientesService {
 
   async create(createClienteDto: CreateClienteDto) {
     const existente = await this.clienteRepository.findOne({
-      where: { documento: createClienteDto.documento },
+      where: { ci: createClienteDto.ci },
     });
 
     if (existente) {
@@ -50,9 +50,9 @@ export class ClientesService {
   async update(id: number, updateClienteDto: UpdateClienteDto) {
     const cliente = await this.findOne(id);
 
-    if (updateClienteDto.documento) {
+    if (updateClienteDto.ci) {
       const existente = await this.clienteRepository.findOne({
-        where: { documento: updateClienteDto.documento },
+        where: { ci: updateClienteDto.ci },
       });
 
       if (existente && existente.id !== id) {

@@ -66,6 +66,12 @@ const router = createRouter({
       meta: { roles: ['ADMIN', 'VENDEDOR'] },
     },
     {
+      path: '/clientes',
+      name: 'clientes',
+      component: () => import('@/views/ClientesView.vue'),
+      meta: { roles: ['ADMIN', 'VENDEDOR'] },
+    },
+    {
       path: '/pantallas',
       name: 'pantallas',
       component: () => import('@/views/PantallasView.vue'),

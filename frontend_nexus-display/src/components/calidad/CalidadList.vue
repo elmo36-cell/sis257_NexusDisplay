@@ -50,7 +50,7 @@ defineExpose({ obtenerLista })
 
 <template>
   <div>
-    <div class="col-7 pl-0 mt-3 mb-3">
+    <div class="col-12 col-md-6 pl-0 mt-3 mb-3">
       <InputGroup>
         <InputGroupAddon><i class="pi pi-search"></i></InputGroupAddon>
         <InputText v-model="busqueda" type="text" placeholder="Buscar calidad" />

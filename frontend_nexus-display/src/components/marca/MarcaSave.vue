@@ -53,8 +53,12 @@ async function guardarCambios() {
 </script>
 
 <template>
-  <Dialog v-model:visible="dialogoVisible" :header="props.modoEdicion ? 'Editar Marca' : 'Crear Marca'"
-    style="width: 25rem" modal>
+  <Dialog
+    v-model:visible="dialogoVisible"
+    :header="props.modoEdicion ? 'Editar Marca' : 'Crear Marca'"
+    class="dialog-sm"
+    modal
+  >
     <div class="flex flex-column gap-3">
       <div>
         <label for="nombre" class="font-semibold block mb-1">Nombre</label>
@@ -65,7 +69,13 @@ async function guardarCambios() {
         <InputText id="fotografia" v-model="marca.fotografia" class="w-full" autocomplete="off" />
       </div>
       <div class="flex justify-end gap-2">
-        <Button type="button" label="Cancelar" icon="pi pi-times" severity="secondary" @click="dialogoVisible = false" />
+        <Button
+          type="button"
+          label="Cancelar"
+          icon="pi pi-times"
+          severity="secondary"
+          @click="dialogoVisible = false"
+        />
         <Button type="button" label="Guardar" icon="pi pi-save" @click="guardarCambios" />
       </div>
     </div>

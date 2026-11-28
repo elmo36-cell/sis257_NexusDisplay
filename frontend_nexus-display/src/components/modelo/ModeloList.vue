@@ -29,8 +29,16 @@ const modelosFiltrados = computed(() =>
 )
 
 // Pagino la lista de modelos de 15 en 15, con los números de página de 10 en 10.
-const { paginaActual, totalPaginas, filasPagina, inicioRango, finRango, paginasBloque, irAPagina, irABloque } =
-  usePaginacion(modelosFiltrados)
+const {
+  paginaActual,
+  totalPaginas,
+  filasPagina,
+  inicioRango,
+  finRango,
+  paginasBloque,
+  irAPagina,
+  irABloque,
+} = usePaginacion(modelosFiltrados)
 
 watch([busqueda, filtroMarca], () => irAPagina(1))
 
@@ -71,13 +79,21 @@ defineExpose({ obtenerLista })
 
 <template>
   <div>
-    <div class="d-flex flex-wrap gap-2 align-articulos-center mt-3 mb-3">
+    <div class="col-12 col-md-6 pl-0 mt-3 mb-3">
       <InputGroup class="buscador-modelos">
         <InputGroupAddon><i class="pi pi-search"></i></InputGroupAddon>
         <InputText v-model="busqueda" type="text" placeholder="Buscar por modelo o marca" />
       </InputGroup>
-      <Select v-model="filtroMarca" :options="marcas" optionLabel="nombre" optionValue="id"
-        placeholder="Filtrar por marca" showClear filter class="filtro-marca" />
+      <Select
+        v-model="filtroMarca"
+        :options="marcas"
+        optionLabel="nombre"
+        optionValue="id"
+        placeholder="Filtrar por marca"
+        showClear
+        filter
+        class="filtro-marca"
+      />
     </div>
 
     <div class="table-responsive">
@@ -92,7 +108,11 @@ defineExpose({ obtenerLista })
           </tr>
         </thead>
         <tbody>
-          <tr v-for="(modelo, indice) in filasPagina" :key="modelo.id" class="border-bottom-1 surface-border">
+          <tr
+            v-for="(modelo, indice) in filasPagina"
+            :key="modelo.id"
+            class="border-bottom-1 surface-border"
+          >
             <td class="p-2">{{ inicioRango + indice }}</td>
             <td class="p-2">
               <img :src="modelo.fotografia" :alt="modelo.nombre" height="45" class="border-round" />
@@ -101,8 +121,13 @@ defineExpose({ obtenerLista })
             <td class="p-2 font-semibold">{{ modelo.nombre }}</td>
             <td class="p-2">
               <Button icon="pi pi-pencil" aria-label="Editar" text @click="emitirEdicion(modelo)" />
-              <Button icon="pi pi-trash" aria-label="Eliminar" text severity="danger"
-                @click="mostrarEliminarConfirm(modelo)" />
+              <Button
+                icon="pi pi-trash"
+                aria-label="Eliminar"
+                text
+                severity="danger"
+                @click="mostrarEliminarConfirm(modelo)"
+              />
             </td>
           </tr>
           <tr v-if="modelosFiltrados.length === 0">
@@ -112,15 +137,35 @@ defineExpose({ obtenerLista })
       </table>
     </div>
 
-    <PaginacionTabla :pagina-actual="paginaActual" :total-paginas="totalPaginas"
-      :inicio-rango="inicioRango" :fin-rango="finRango" :total-registros="modelosFiltrados.length"
-      :paginas-bloque="paginasBloque" etiqueta="modelos" aria-label="Paginación de modelos"
-      @ir-a-pagina="irAPagina" @ir-a-bloque="irABloque" />
+    <PaginacionTabla
+      :pagina-actual="paginaActual"
+      :total-paginas="totalPaginas"
+      :inicio-rango="inicioRango"
+      :fin-rango="finRango"
+      :total-registros="modelosFiltrados.length"
+      :paginas-bloque="paginasBloque"
+      etiqueta="modelos"
+      aria-label="Paginación de modelos"
+      @ir-a-pagina="irAPagina"
+      @ir-a-bloque="irABloque"
+    />
 
-    <Dialog v-model:visible="mostrarConfirmDialog" header="Confirmar Eliminación" :style="{ width: '25rem' }">
-      <p>¿Estás seguro de eliminar el modelo <strong>{{ modeloDelete?.nombre }}</strong>?</p>
+    <Dialog
+      v-model:visible="mostrarConfirmDialog"
+      header="Confirmar Eliminación"
+      :style="{ width: '25rem' }"
+    >
+      <p>
+        ¿Estás seguro de eliminar el modelo <strong>{{ modeloDelete?.nombre }}</strong
+        >?
+      </p>
       <div class="flex justify-end gap-2">
-        <Button type="button" label="Cancelar" severity="secondary" @click="mostrarConfirmDialog = false" />
+        <Button
+          type="button"
+          label="Cancelar"
+          severity="secondary"
+          @click="mostrarConfirmDialog = false"
+        />
         <Button type="button" label="Eliminar" severity="danger" @click="eliminar" />
       </div>
     </Dialog>

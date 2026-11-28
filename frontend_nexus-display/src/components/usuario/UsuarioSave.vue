@@ -173,86 +173,173 @@ async function guardarCambios() {
 </script>
 
 <template>
-  <Dialog v-model:visible="dialogoVisible" :header="sesion.rol === 'ADMIN'
-    ? props.modoEdicion
-      ? 'Editar Usuario (Rol / Teléfono / Contraseña)'
-      : 'Crear Usuario (Cliente / Vendedor / Admin)'
-    : 'Añadir Nuevo Cliente'
-    " :style="{ width: '28rem' }" modal>
-    <div class="d-flex flex-column gap-3 pt-2">
-      <div class="d-flex flex-column gap-1">
-        <label class="fw-semibold">Rol</label>
-        <Select v-model="usuario.rol" :options="rolesDisponibles" :disabled="sesion.rol !== 'ADMIN'"
-          placeholder="Seleccione un rol" class="w-100" />
-        <small v-if="sesion.rol === 'VENDEDOR'" class="text-muted">
-          Como VENDEDOR solo puedes añadir nuevos usuarios con el rol CLIENTE.
-        </small>
+  <Dialog
+    v-model:visible="dialogoVisible"
+    :header="
+      sesion.rol === 'ADMIN'
+        ? props.modoEdicion
+          ? 'Editar Usuario (Rol / Teléfono / Contraseña)'
+          : 'Crear Usuario (Cliente / Vendedor / Admin)'
+        : 'Añadir Nuevo Cliente'
+    "
+    class="dialog-lg"
+    modal
+  >
+    <div class="usuario-grid pt-2">
+      <!-- ROL -->
+      <div class="campo-2">
+        <div class="d-flex flex-column gap-1">
+          <label class="fw-semibold">Rol</label>
+          <Select
+            v-model="usuario.rol"
+            :options="rolesDisponibles"
+            :disabled="sesion.rol !== 'ADMIN'"
+            placeholder="Seleccione un rol"
+            class="w-100"
+          />
+          <small v-if="sesion.rol === 'VENDEDOR'" class="text-muted">
+            Como VENDEDOR solo puedes añadir nuevos usuarios con el rol CLIENTE.
+          </small>
+        </div>
       </div>
 
-      <div v-if="sesion.rol === 'ADMIN' && usuario.rol !== 'ADMIN'" class="d-flex flex-column gap-1">
-        <label class="fw-semibold">Sucursal asignada</label>
-        <Select v-model="usuario.idAlmacen" :options="almacenes" optionLabel="nombre" optionValue="id"
-          :placeholder="usuario.rol === 'VENDEDOR' ? 'Seleccione la sucursal del vendedor' : 'Seleccione la sucursal del cliente'"
-          showClear filter class="w-100" />
-        <small v-if="usuario.rol === 'VENDEDOR'" class="text-muted">
-          El vendedor solo verá y registrará ventas de esta sucursal.
-        </small>
-        <small v-else class="text-muted">Sirve para ubicar al cliente por sucursal en la lista de usuarios.</small>
+      <!-- SUCURSAL -->
+      <div v-if="sesion.rol === 'ADMIN' && usuario.rol !== 'ADMIN'" class="campo-2">
+        <div class="d-flex flex-column gap-1">
+          <label class="fw-semibold">Sucursal asignada</label>
+
+          <Select
+            v-model="usuario.idAlmacen"
+            :options="almacenes"
+            optionLabel="nombre"
+            optionValue="id"
+            :placeholder="
+              usuario.rol === 'VENDEDOR'
+                ? 'Seleccione la sucursal del vendedor'
+                : 'Seleccione la sucursal del cliente'
+            "
+            showClear
+            filter
+            class="w-100"
+          />
+
+          <small v-if="usuario.rol === 'VENDEDOR'" class="text-muted">
+            El vendedor solo verá y registrará ventas de esta sucursal.
+          </small>
+
+          <small v-else class="text-muted">
+            Sirve para ubicar al cliente por sucursal en la lista de usuarios.
+          </small>
+        </div>
       </div>
 
-      <div class="row g-2">
-        <div class="col-12 col-sm-6 d-flex flex-column gap-1">
+      <!-- NOMBRE -->
+      <div class="campo-3">
+        <div class="d-flex flex-column gap-1">
           <label class="fw-semibold">Nombre</label>
           <InputText v-model="usuario.nombre" class="w-100" placeholder="Ej: Juan" />
         </div>
-        <div class="col-12 col-sm-6 d-flex flex-column gap-1">
+      </div>
+
+      <!-- PRIMER APELLIDO -->
+      <div class="campo-3">
+        <div class="d-flex flex-column gap-1">
           <label class="fw-semibold">Primer apellido</label>
           <InputText v-model="usuario.primerApellido" class="w-100" placeholder="Ej: Pérez" />
         </div>
-        <div class="col-12 d-flex flex-column gap-1">
+      </div>
+
+      <!-- SEGUNDO APELLIDO -->
+      <div class="campo-3">
+        <div class="d-flex flex-column gap-1">
           <label class="fw-semibold">Segundo apellido</label>
           <InputText v-model="usuario.segundoApellido" class="w-100" placeholder="Ej: Gómez" />
         </div>
       </div>
 
-      <div class="d-flex flex-column gap-1">
-        <label class="fw-semibold">Nombre de Usuario</label>
-        <InputText v-model="usuario.nombreUsuario" class="w-100" placeholder="Ej: cliente_nuevo" />
+      <!-- NOMBRE DE USUARIO -->
+      <div class="campo-2">
+        <div class="d-flex flex-column gap-1">
+          <label class="fw-semibold">Nombre de Usuario</label>
+          <InputText
+            v-model="usuario.nombreUsuario"
+            class="w-100"
+            placeholder="Ej: cliente_nuevo"
+          />
+        </div>
       </div>
 
-      <div class="d-flex flex-column gap-1">
-        <label class="fw-semibold">Correo Electrónico</label>
-        <InputText v-model="usuario.correo" class="w-100" placeholder="correo@ejemplo.com" />
+      <!-- CORREO -->
+      <div class="campo-2">
+        <div class="d-flex flex-column gap-1">
+          <label class="fw-semibold">Correo Electrónico</label>
+          <InputText v-model="usuario.correo" class="w-100" placeholder="correo@ejemplo.com" />
+        </div>
       </div>
 
-      <div class="d-flex flex-column gap-1">
-        <label class="fw-semibold">Teléfono / Celular de Contacto</label>
-        <InputText v-model="usuario.telefono" class="w-100" placeholder="Ej: 71234567" />
+      <!-- TELÉFONO -->
+      <div class="campo-2">
+        <div class="d-flex flex-column gap-1">
+          <label class="fw-semibold">Teléfono / Celular de Contacto</label>
+          <InputText v-model="usuario.telefono" class="w-100" placeholder="Ej: 71234567" />
+        </div>
       </div>
 
-      <div class="d-flex flex-column gap-1">
-        <label class="fw-semibold">
-          NIT / CI
-          <span v-if="!props.modoEdicion && usuario.rol === 'CLIENTE'" class="text-danger">*</span>
-        </label>
-        <InputText v-model="usuario.documento" class="w-100" maxlength="30" placeholder="Ej: 7123456" />
+      <!-- CI / NIT -->
+      <div class="campo-2">
+        <div class="d-flex flex-column gap-1">
+          <label class="fw-semibold">
+            NIT / CI
+            <span v-if="!props.modoEdicion && usuario.rol === 'CLIENTE'" class="text-danger"
+              >*</span
+            >
+          </label>
+
+          <InputText
+            v-model="usuario.documento"
+            class="w-100"
+            maxlength="30"
+            placeholder="Ej: 7123456"
+          />
+        </div>
       </div>
 
-      <div class="d-flex flex-column gap-1">
-        <label class="fw-semibold">
-          {{ props.modoEdicion ? 'Nueva Contraseña (opcional)' : 'Contraseña' }}
-        </label>
-        <InputText v-model="usuario.clave" type="password" placeholder="Mínimo 6 caracteres" class="w-100" />
+      <!-- CONTRASEÑA -->
+      <div :class="sesion.rol === 'ADMIN' ? 'campo-2' : 'campo-1'">
+        <div class="d-flex flex-column gap-1">
+          <label class="fw-semibold">
+            {{ props.modoEdicion ? 'Nueva Contraseña (opcional)' : 'Contraseña' }}
+          </label>
+
+          <InputText
+            v-model="usuario.clave"
+            type="password"
+            placeholder="Mínimo 6 caracteres"
+            class="w-100"
+          />
+        </div>
       </div>
 
-      <div v-if="sesion.rol === 'ADMIN'" class="d-flex align-articulos-center gap-2 mt-1">
-        <Checkbox v-model="usuario.activo" :binary="true" inputId="activoCheck" />
-        <label for="activoCheck" class="fw-semibold mb-0">Usuario Activo</label>
+      <!-- ESTADO -->
+      <div v-if="sesion.rol === 'ADMIN'" class="campo-2 estado-usuario">
+        <div class="d-flex align-items-center gap-2 mt-2">
+          <Checkbox v-model="usuario.activo" :binary="true" inputId="activoCheck" />
+          <label for="activoCheck" class="fw-semibold mb-0"> Usuario Activo </label>
+        </div>
       </div>
 
-      <div class="d-flex justify-content-end gap-2 mt-3">
-        <Button type="button" label="Cancelar" severity="secondary" @click="dialogoVisible = false" />
-        <Button type="button" label="Guardar" @click="guardarCambios" />
+      <!-- BOTONES -->
+      <div class="campo-1">
+        <div class="d-flex justify-content-end gap-2 mt-2">
+          <Button
+            type="button"
+            label="Cancelar"
+            severity="secondary"
+            @click="dialogoVisible = false"
+          />
+
+          <Button type="button" label="Guardar" @click="guardarCambios" />
+        </div>
       </div>
     </div>
   </Dialog>

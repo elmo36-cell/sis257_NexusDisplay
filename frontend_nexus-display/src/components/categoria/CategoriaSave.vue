@@ -54,7 +54,7 @@ async function guardarCambios() {
 
 <template>
   <Dialog v-model:visible="dialogoVisible" :header="props.modoEdicion ? 'Editar Categoría' : 'Crear Categoría'"
-    style="width: 25rem" modal>
+    style="width: 25rem" class="dialog-sm" modal>
     <div class="flex flex-column gap-3">
       <div>
         <label class="font-semibold block mb-1">Nombre</label>

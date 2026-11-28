@@ -53,19 +53,34 @@ async function guardarCambios() {
 </script>
 
 <template>
-  <Dialog v-model:visible="dialogoVisible" :header="props.modoEdicion ? 'Editar Calidad' : 'Crear Calidad'"
-    style="width: 25rem" modal>
+  <Dialog
+    v-model:visible="dialogoVisible"
+    :header="props.modoEdicion ? 'Editar Calidad' : 'Crear Calidad'"
+    class="dialog-sm"
+    modal
+  >
     <div class="flex flex-column gap-3">
       <div>
         <label class="font-semibold block mb-1">Nombre</label>
-        <InputText v-model="calidad.nombre" class="w-full" placeholder="Ej: Original, OLED, Incell" autofocus />
+        <InputText
+          v-model="calidad.nombre"
+          class="w-full"
+          placeholder="Ej: Original, OLED, Incell"
+          autofocus
+        />
       </div>
       <div>
         <label class="font-semibold block mb-1">Descripción</label>
         <InputText v-model="calidad.descripcion" class="w-full" />
       </div>
       <div class="flex justify-end gap-2">
-        <Button type="button" label="Cancelar" icon="pi pi-times" severity="secondary" @click="dialogoVisible = false" />
+        <Button
+          type="button"
+          label="Cancelar"
+          icon="pi pi-times"
+          severity="secondary"
+          @click="dialogoVisible = false"
+        />
         <Button type="button" label="Guardar" icon="pi pi-save" @click="guardarCambios" />
       </div>
     </div>

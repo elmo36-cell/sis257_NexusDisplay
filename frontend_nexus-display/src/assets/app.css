@@ -27,6 +27,15 @@
   --nexus-shadow-lg: 0 24px 48px rgba(15, 23, 42, 0.14);
 }
 
+/* --------------------------------------------------------------------------
+   Ampliación del ancho general de Nexus Display
+   -------------------------------------------------------------------------- */
+
+.container {
+  width: 95% !important;
+  max-width: 1600px !important;
+}
+
 /* El tema Aura se inyecta en tiempo de ejecución; con html:root gana la
    especificidad y alineamos el color primario de PrimeVue con la marca. */
 html:root {
@@ -2473,5 +2482,121 @@ table.w-full tbody tr:hover td {
 
   .factura-fecha-impresa {
     display: block;
+  }
+}
+
+/* --------------------------------------------------------------------------
+   Modal de usuarios
+   -------------------------------------------------------------------------- */
+
+.dialog-usuario.p-dialog {
+  width: 850px !important;
+  max-width: 95vw !important;
+  max-height: 92vh !important;
+}
+
+.dialog-usuario .p-dialog-content {
+  overflow-y: auto;
+}
+
+@media (max-width: 900px) {
+  .dialog-usuario.p-dialog {
+    width: 95vw !important;
+  }
+}
+
+/* --------------------------------------------------------------------------
+   Distribución adaptable del formulario de usuarios
+   -------------------------------------------------------------------------- */
+
+.usuario-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+  align-items: start;
+}
+
+.usuario-grid .campo-1,
+.usuario-grid .campo-2,
+.usuario-grid .campo-3 {
+  grid-column: span 1;
+  min-width: 0;
+}
+
+/* Campos que ocupan todo el ancho */
+.usuario-grid .campo-completo {
+  grid-column: 1 / -1;
+  min-width: 0;
+}
+
+/* Estado */
+.usuario-grid .estado-usuario {
+  min-height: 100%;
+}
+
+/* Pantallas pequeñas */
+@media (max-width: 600px) {
+  .usuario-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .usuario-grid .campo-1,
+  .usuario-grid .campo-2,
+  .usuario-grid .campo-3,
+  .usuario-grid .campo-completo {
+    grid-column: 1 / -1;
+  }
+}
+
+/* --------------------------------------------------------------------------
+   Tamaños generales de formularios y modales
+   -------------------------------------------------------------------------- */
+
+/* Pequeño */
+.dialog-sm.p-dialog {
+  width: 450px !important;
+  max-width: 95vw !important;
+}
+
+/* Mediano */
+.dialog-md.p-dialog {
+  width: 650px !important;
+  max-width: 95vw !important;
+}
+
+/* Grande */
+.dialog-lg.p-dialog {
+  width: 850px !important;
+  max-width: 95vw !important;
+}
+
+/* Extra grande */
+.dialog-xl.p-dialog {
+  width: 1100px !important;
+  max-width: 96vw !important;
+}
+
+/* Altura y desplazamiento */
+.dialog-sm.p-dialog,
+.dialog-md.p-dialog,
+.dialog-lg.p-dialog,
+.dialog-xl.p-dialog {
+  max-height: 92vh !important;
+}
+
+.dialog-sm .p-dialog-content,
+.dialog-md .p-dialog-content,
+.dialog-lg .p-dialog-content,
+.dialog-xl .p-dialog-content {
+  overflow-y: auto;
+}
+
+/* Adaptación a pantallas pequeñas */
+@media (max-width: 600px) {
+  .dialog-sm.p-dialog,
+  .dialog-md.p-dialog,
+  .dialog-lg.p-dialog,
+  .dialog-xl.p-dialog {
+    width: 95vw !important;
   }
 }

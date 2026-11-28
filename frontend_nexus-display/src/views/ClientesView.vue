@@ -13,7 +13,7 @@ const modoEdicion = ref(false);
 const clienteSeleccionado = ref<Cliente>({
   id: 0,
   nombre: '',
-  documento: '',
+  ci: '',
   telefono: '',
   direccion: '',
 });
@@ -24,7 +24,7 @@ function abrirFormulario() {
   clienteSeleccionado.value = {
     id: 0,
     nombre: '',
-    documento: '',
+    ci: '',
     telefono: '',
     direccion: '',
   };
@@ -48,16 +48,17 @@ async function guardarCliente() {
 }
 </script>
 
-<template>
-  <div class="clientes-pagina">
-    <div class="encabezado-pagina">
-      <h2>Gestión de Clientes</h2>
 
-      <button class="btn-nuevo" @click="abrirFormulario">
-        <i class="pi pi-plus"></i>
+<template>
+  <div class="page-shell container">
+    <header class="page-header">
+      <h1 class="page-title">Gestión de Clientes</h1>
+
+      <button class="btn btn-primary" @click="abrirFormulario">
+        <i class="pi pi-plus me-2"></i>
         Registrar Cliente
       </button>
-    </div>
+    </header>
 
     <ClienteList
       ref="listaRef"
@@ -73,66 +74,3 @@ async function guardarCliente() {
     />
   </div>
 </template>
-
-<style scoped>
-.clientes-pagina {
-  width: 100%;
-  max-width: 1100px;
-  margin: 0 auto;
-  padding: 30px 20px;
-  box-sizing: border-box;
-}
-
-.encabezado-pagina {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 15px;
-  margin-bottom: 20px;
-}
-
-.encabezado-pagina h1 {
-  font-size: 1.1rem;
-  font-weight: 700;
-  margin: 0;
-  color: var(--text-color);
-}
-
-.btn-nuevo {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 10px 16px;
-  border: none;
-  border-radius: 10px;
-  background: #0891b2;
-  color: white;
-  font-weight: 600;
-  cursor: pointer;
-  transition: background 0.2s, transform 0.2s;
-}
-
-.btn-nuevo:hover {
-  background: #0e7490;
-  transform: translateY(-1px);
-}
-
-@media (max-width: 600px) {
-  .clientes-pagina {
-    padding: 20px 14px;
-  }
-
-  .encabezado-pagina {
-    align-items: flex-start;
-  }
-
-  .encabezado-pagina h1 {
-    font-size: 1rem;
-  }
-
-  .btn-nuevo {
-    padding: 9px 12px;
-    font-size: 0.85rem;
-  }
-}
-</style>

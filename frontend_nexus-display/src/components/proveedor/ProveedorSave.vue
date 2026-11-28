@@ -55,8 +55,12 @@ async function guardarCambios() {
 </script>
 
 <template>
-  <Dialog v-model:visible="dialogoVisible" :header="props.modoEdicion ? 'Editar Proveedor' : 'Crear Proveedor'"
-    style="width: 25rem" modal>
+  <Dialog
+    v-model:visible="dialogoVisible"
+    :header="props.modoEdicion ? 'Editar Proveedor' : 'Crear Proveedor'"
+    class="dialog-sm"
+    modal
+  >
     <div class="flex flex-column gap-3">
       <div>
         <label class="font-semibold block mb-1">Nombre / Empresa</label>
@@ -75,7 +79,13 @@ async function guardarCambios() {
         <InputText v-model="proveedor.direccion" class="w-full" />
       </div>
       <div class="flex justify-end gap-2">
-        <Button type="button" label="Cancelar" icon="pi pi-times" severity="secondary" @click="dialogoVisible = false" />
+        <Button
+          type="button"
+          label="Cancelar"
+          icon="pi pi-times"
+          severity="secondary"
+          @click="dialogoVisible = false"
+        />
         <Button type="button" label="Guardar" icon="pi pi-save" @click="guardarCambios" />
       </div>
     </div>

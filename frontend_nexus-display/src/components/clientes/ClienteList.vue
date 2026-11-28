@@ -1,48 +1,43 @@
-
 <script setup lang="ts">
-import { ref, computed, onMounted } from 'vue';
-import type { Cliente } from '@/models/cliente';
-import clienteApi from '@/plugins/axios';
+import { ref, computed, onMounted } from 'vue'
+import type { Cliente } from '@/models/cliente'
+import clienteApi from '@/plugins/axios'
 import { coincideBusqueda } from '@/helpers/busqueda'
 import { cargarRegistros } from '@/helpers/listas'
 import { mensajeDeError, notify } from '@/helpers/notificaciones'
-import { Button, Dialog, InputGroup, InputGroupAddon, InputText } from 'primevue';
+import { Button, Dialog, InputGroup, InputGroupAddon, InputText } from 'primevue'
 
-const RUTA_API = 'clientes';
+const RUTA_API = 'clientes'
 
-const clientes = ref<Cliente[]>([]);
-const clienteDelete = ref<Cliente | null>(null);
-const mostrarConfirmacion = ref(false);
-const busqueda = ref('');
+const clientes = ref<Cliente[]>([])
+const clienteDelete = ref<Cliente | null>(null)
+const mostrarConfirmacion = ref(false)
+const busqueda = ref('')
 
-const emit = defineEmits(['edit']);
+const emit = defineEmits(['edit'])
 
 const clientesFiltrados = computed(() =>
-  clientes.value.filter(cliente =>
+  clientes.value.filter((cliente) =>
     coincideBusqueda(busqueda.value, [
       cliente.nombre,
-      cliente.documento,
+      cliente.ci,
       cliente.telefono ?? '',
       cliente.direccion ?? '',
     ]),
   ),
-);
+)
 
 async function obtenerLista() {
-  await cargarRegistros(
-    clientes,
-    RUTA_API,
-    'No se pudo cargar la lista de clientes',
-  );
+  await cargarRegistros(clientes, RUTA_API, 'No se pudo cargar la lista de clientes')
 }
 
 function editar(cliente: Cliente) {
-  emit('edit', cliente);
+  emit('edit', cliente)
 }
 
 function confirmarEliminar(cliente: Cliente) {
-  clienteDelete.value = cliente;
-  mostrarConfirmacion.value = true;
+  clienteDelete.value = cliente
+  mostrarConfirmacion.value = true
 }
 
 async function eliminar() {
@@ -56,31 +51,30 @@ async function eliminar() {
   }
 }
 
-onMounted(obtenerLista);
+onMounted(obtenerLista)
 
-defineExpose({ obtenerLista });
+defineExpose({ obtenerLista })
 </script>
 
 <template>
   <div class="clientes-lista">
-    <InputGroup class="buscador">
-      <InputGroupAddon>
-        <i class="pi pi-search"></i>
-      </InputGroupAddon>
+    <div class="filter-bar mb-3">
+      <InputGroup class="filter-bar__search">
+        <InputGroupAddon>
+          <i class="pi pi-search"></i>
+        </InputGroupAddon>
 
-      <InputText
-        v-model="busqueda"
-        placeholder="Buscar cliente..."
-      />
-    </InputGroup>
+        <InputText v-model="busqueda" placeholder="Buscar cliente..." />
+      </InputGroup>
+    </div>
 
-    <div class="tabla-contenedor">
-      <table class="tabla-clientes">
+    <div class="table-responsive">
+      <table class="nexus-table">
         <thead>
           <tr>
             <th>N.º</th>
             <th>Nombre</th>
-            <th>Documento</th>
+            <th>CI/NIT</th>
             <th>Teléfono</th>
             <th>Dirección</th>
             <th>Acciones</th>
@@ -88,13 +82,10 @@ defineExpose({ obtenerLista });
         </thead>
 
         <tbody>
-          <tr
-            v-for="(cliente, index) in clientesFiltrados"
-            :key="cliente.id"
-          >
+          <tr v-for="(cliente, index) in clientesFiltrados" :key="cliente.id">
             <td>{{ index + 1 }}</td>
             <td>{{ cliente.nombre }}</td>
-            <td>{{ cliente.documento }}</td>
+            <td>{{ cliente.ci }}</td>
             <td>{{ cliente.telefono || '-' }}</td>
             <td>{{ cliente.direccion || '-' }}</td>
 
@@ -120,9 +111,7 @@ defineExpose({ obtenerLista });
           </tr>
 
           <tr v-if="clientesFiltrados.length === 0">
-            <td colspan="6" class="sin-registros">
-              No se encontraron clientes.
-            </td>
+            <td colspan="6" class="sin-registros">No se encontraron clientes.</td>
           </tr>
         </tbody>
       </table>
@@ -139,7 +128,8 @@ defineExpose({ obtenerLista });
 
         <p>
           ¿Está seguro de eliminar al cliente
-          <strong>{{ clienteDelete?.nombre }}</strong>?
+          <strong>{{ clienteDelete?.nombre }}</strong
+          >?
         </p>
       </div>
 
@@ -151,119 +141,8 @@ defineExpose({ obtenerLista });
           @click="mostrarConfirmacion = false"
         />
 
-        <Button
-          label="Eliminar"
-          severity="danger"
-          @click="eliminar"
-        />
+        <Button label="Eliminar" severity="danger" @click="eliminar" />
       </template>
     </Dialog>
   </div>
 </template>
-
-
-<style scoped>
-.clientes-lista {
-  width: 100%;
-}
-
-/* Buscador */
-.buscador {
-  width: 100%;
-  margin-bottom: 16px;
-}
-
-.buscador :deep(.p-inputtext) {
-  border-radius: 0 8px 8px 0;
-  padding: 11px;
-  font-size: 0.95rem;
-}
-
-.buscador :deep(.p-inputgroupaddon) {
-  background: var(--surface-card);
-  border-radius: 8px 0 0 8px;
-}
-
-/* Contenedor de tabla */
-.tabla-contenedor {
-  width: 100%;
-  overflow-x: auto;
-  border: 1px solid var(--surface-border);
-  border-radius: 15px;
-}
-
-/* Tabla */
-.tabla-clientes {
-  width: 100%;
-  border-collapse: collapse;
-  min-width: 750px;
-}
-
-.tabla-clientes th {
-  padding: 12px 10px;
-  text-align: left;
-  font-size: 0.65rem;
-  font-weight: 700;
-  letter-spacing: 0.6px;
-  text-transform: uppercase;
-  color: var(--text-color-secondary);
-  background: var(--surface-ground);
-  border-bottom: 1px solid var(--surface-border);
-}
-
-.tabla-clientes td {
-  padding: 13px 10px;
-  font-size: 0.85rem;
-  color: var(--text-color);
-  border-bottom: 1px solid var(--surface-border);
-}
-
-.tabla-clientes tbody tr:last-child td {
-  border-bottom: none;
-}
-
-.tabla-clientes tbody tr:hover {
-  background: var(--surface-hover);
-}
-
-/* Acciones */
-.acciones {
-  white-space: nowrap;
-}
-
-.acciones :deep(.p-button) {
-  width: 32px;
-  height: 32px;
-}
-
-/* Estado vacío */
-.sin-registros {
-  text-align: center !important;
-  padding: 25px !important;
-  color: var(--text-color-secondary) !important;
-  font-size: 0.85rem !important;
-}
-
-/* Confirmación */
-.confirmacion-contenido {
-  display: flex;
-  align-items: center;
-  gap: 15px;
-}
-
-.confirmacion-contenido i {
-  font-size: 1.8rem;
-  color: var(--orange-500);
-}
-
-.confirmacion-contenido p {
-  margin: 0;
-  line-height: 1.5;
-}
-
-@media (max-width: 600px) {
-  .tabla-clientes {
-    min-width: 650px;
-  }
-}
-</style>

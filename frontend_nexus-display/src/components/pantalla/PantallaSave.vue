@@ -86,25 +86,47 @@ async function guardarCambios() {
 </script>
 
 <template>
-  <Dialog v-model:visible="dialogoVisible" :header="props.modoEdicion ? 'Editar Pantalla' : 'Crear Pantalla'"
-    style="width: 30rem" modal>
+  <Dialog
+    v-model:visible="dialogoVisible"
+    :header="props.modoEdicion ? 'Editar Pantalla' : 'Crear Pantalla'"
+    class="dialog-md"
+    modal
+  >
     <div class="flex flex-column gap-3">
       <div>
         <label class="font-semibold block mb-1">Modelo de Dispositivo</label>
-        <Select v-model="pantalla.idModelo" :options="modelos" optionLabel="nombre" optionValue="id"
-          placeholder="Seleccione un modelo" class="w-full" />
+        <Select
+          v-model="pantalla.idModelo"
+          :options="modelos"
+          optionLabel="nombre"
+          optionValue="id"
+          placeholder="Seleccione un modelo"
+          class="w-full"
+        />
       </div>
 
       <div class="grid">
         <div class="col-6">
           <label class="font-semibold block mb-1">Calidad</label>
-          <Select v-model="pantalla.idCalidad" :options="calidades" optionLabel="nombre" optionValue="id"
-            placeholder="Seleccione calidad" class="w-full" />
+          <Select
+            v-model="pantalla.idCalidad"
+            :options="calidades"
+            optionLabel="nombre"
+            optionValue="id"
+            placeholder="Seleccione calidad"
+            class="w-full"
+          />
         </div>
         <div class="col-6">
           <label class="font-semibold block mb-1">Categoría</label>
-          <Select v-model="pantalla.idCategoria" :options="categorias" optionLabel="nombre" optionValue="id"
-            placeholder="Seleccione categoría" class="w-full" />
+          <Select
+            v-model="pantalla.idCategoria"
+            :options="categorias"
+            optionLabel="nombre"
+            optionValue="id"
+            placeholder="Seleccione categoría"
+            class="w-full"
+          />
         </div>
       </div>
 
@@ -120,7 +142,12 @@ async function guardarCambios() {
         </div>
         <div class="col-6">
           <label class="font-semibold block mb-1">Precio Venta (Bs.)</label>
-          <InputNumber v-model="pantalla.precioVenta" mode="decimal" :minFractionDigits="2" class="w-full" />
+          <InputNumber
+            v-model="pantalla.precioVenta"
+            mode="decimal"
+            :minFractionDigits="2"
+            class="w-full"
+          />
         </div>
       </div>
 
@@ -141,7 +168,13 @@ async function guardarCambios() {
       </div>
 
       <div class="flex justify-end gap-2">
-        <Button type="button" label="Cancelar" icon="pi pi-times" severity="secondary" @click="dialogoVisible = false" />
+        <Button
+          type="button"
+          label="Cancelar"
+          icon="pi pi-times"
+          severity="secondary"
+          @click="dialogoVisible = false"
+        />
         <Button type="button" label="Guardar" icon="pi pi-save" @click="guardarCambios" />
       </div>
     </div>

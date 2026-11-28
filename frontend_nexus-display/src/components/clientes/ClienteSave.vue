@@ -18,7 +18,7 @@ const props = withDefaults(
     cliente: () => ({
       id: 0,
       nombre: '',
-      documento: '',
+      ci: '',
       telefono: '',
       direccion: '',
     }),
@@ -38,7 +38,7 @@ const dialogoVisible = computed({
 const formCliente = ref<Cliente>({
   id: 0,
   nombre: '',
-  documento: '',
+  ci: '',
   telefono: '',
   direccion: '',
 });
@@ -50,7 +50,7 @@ watch(
       : {
           id: 0,
           nombre: '',
-          documento: '',
+          ci: '',
           telefono: '',
           direccion: '',
         };
@@ -65,7 +65,7 @@ watch(
       formCliente.value = {
         id: 0,
         nombre: '',
-        documento: '',
+        ci: '',
         telefono: '',
         direccion: '',
       };
@@ -76,13 +76,13 @@ watch(
 async function guardar() {
   const datos = {
     nombre: formCliente.value.nombre.trim(),
-    documento: formCliente.value.documento.trim(),
+    ci: formCliente.value.ci.trim(),
     telefono: formCliente.value.telefono?.trim() || '',
     direccion: formCliente.value.direccion?.trim() || '',
   };
 
-  if (!datos.nombre || !datos.documento) {
-    notify.error('El nombre y documento son obligatorios');
+  if (!datos.nombre || !datos.ci) {
+    notify.error('El nombre y ci son obligatorios');
     return;
   }
 
@@ -108,7 +108,7 @@ async function guardar() {
 <template>
   <Dialog
     v-model:visible="dialogoVisible"
-    modal
+    modal   class="dialog-md"
     :header="modoEdicion ? 'Editar cliente' : 'Registrar cliente'"
     :style="{ width: '500px' }"
     :breakpoints="{ '640px': '95vw' }"
@@ -127,12 +127,12 @@ async function guardar() {
       </div>
 
       <div class="campo">
-        <label for="documento">Documento de identidad / NIT *</label>
+        <label for="ci">Documento de identidad / NIT *</label>
 
         <InputText
-          id="documento"
-          v-model="formCliente.documento"
-          placeholder="Ingrese el documento"
+          id="ci"
+          v-model="formCliente.ci"
+          placeholder="Ingrese el CI"
           maxlength="30"
           required
         />

@@ -39,9 +39,7 @@ const documentoCliente = ref('')
 const tipoPago = ref<TipoPago>('TRANSFERENCIA BANCARIA')
 const generarFactura = ref(true)
 
-const almacenBloqueado = computed(
-  () => sesion.rol === 'VENDEDOR' && sesion.tieneSucursal,
-)
+const almacenBloqueado = computed(() => sesion.rol === 'VENDEDOR' && sesion.tieneSucursal)
 
 // Panel de cobro: leo el vuelto para avisarlo al guardar y lo reinicio en cada
 // apertura para no arrastrar el efectivo de una venta anterior.
@@ -103,9 +101,8 @@ const clientesFiltrados = computed(() =>
 // nombre de usuario.
 function nombreCompletoCliente(cliente: Usuario): string {
   return (
-    [cliente.nombre, cliente.primerApellido, cliente.segundoApellido]
-      .filter(Boolean)
-      .join(' ') || cliente.nombreUsuario
+    [cliente.nombre, cliente.primerApellido, cliente.segundoApellido].filter(Boolean).join(' ') ||
+    cliente.nombreUsuario
   )
 }
 
@@ -144,10 +141,7 @@ const detalles = ref<
 
 // Stock real de una pantalla en el almacén de salida. La lista de pantallas ya
 // trae el inventario de cada sucursal, así que no hace falta otra petición.
-function stockEnAlmacen(
-  idProducto: number,
-  idSucursal: number | null = idAlmacen.value,
-): number {
+function stockEnAlmacen(idProducto: number, idSucursal: number | null = idAlmacen.value): number {
   const pantalla = pantallas.value.find((p) => p.id === idProducto)
   const inventario = (pantalla?.inventarios ?? []).find(
     (inv) => Number(inv.idAlmacen) === Number(idSucursal),
@@ -265,9 +259,7 @@ function cambiarTipoCliente() {
 function agregarItem() {
   const cantAgregar = Number(cantidad.value) || 1
 
-  const p = idPantalla.value
-    ? pantallas.value.find((x) => x.id === idPantalla.value)
-    : null
+  const p = idPantalla.value ? pantallas.value.find((x) => x.id === idPantalla.value) : null
 
   if (!p) {
     // Si el selector quedó vacío pero ya hay un ítem en la lista, le sumo al
@@ -403,9 +395,7 @@ async function guardarCambios() {
 
   // Última revisión contra el stock de la sucursal antes de enviar: si otro
   // vendedor vendió mientras tanto, se avisa acá y el backend igual lo rechaza.
-  const itemSinStock = detalles.value.find(
-    (d) => d.cantidad > stockEnAlmacen(d.idPantalla),
-  )
+  const itemSinStock = detalles.value.find((d) => d.cantidad > stockEnAlmacen(d.idPantalla))
   if (itemSinStock) {
     notify.warn(
       `Stock insuficiente de "${itemSinStock.nombre}". Disponible en esta sucursal: ${stockEnAlmacen(itemSinStock.idPantalla)}`,
@@ -455,7 +445,13 @@ async function guardarCambios() {
 </script>
 
 <template>
-  <Dialog v-model:visible="dialogoVisible" header="Registrar Nueva Venta" :style="{ width: '38rem' }" modal>
+  <Dialog
+    v-model:visible="dialogoVisible"
+    header="Registrar Nueva Venta"
+    :style="{ width: '38rem' }"
+    class="dialog-xl"
+    modal
+  >
     <div class="d-flex flex-column gap-3 pt-2">
       <!-- Orden del formulario de lo general a lo particular: primero quién
            compra (cliente), después desde qué sucursal sale la mercadería
@@ -465,21 +461,38 @@ async function guardarCambios() {
         <div class="d-flex justify-content-between align-articulos-center mb-2 flex-wrap gap-2">
           <div class="d-flex gap-3">
             <label class="d-flex align-articulos-center gap-1" style="cursor: pointer">
-              <input type="radio" value="SIN_REGISTRAR" v-model="tipoCliente" @change="cambiarTipoCliente" />
+              <input
+                type="radio"
+                value="SIN_REGISTRAR"
+                v-model="tipoCliente"
+                @change="cambiarTipoCliente"
+              />
               <span>Cliente sin registrar</span>
             </label>
             <label class="d-flex align-articulos-center gap-1" style="cursor: pointer">
-              <input type="radio" value="REGISTRADO" v-model="tipoCliente" @change="cambiarTipoCliente" />
+              <input
+                type="radio"
+                value="REGISTRADO"
+                v-model="tipoCliente"
+                @change="cambiarTipoCliente"
+              />
               <span>Cliente registrado</span>
             </label>
           </div>
 
-          <Button type="button" :label="mostrarFormNuevoCliente ? 'Cancelar Registro' : 'Registrar Cliente'"
-            size="small" severity="info" :disabled="modoClienteRegistrado"
-            :title="modoClienteRegistrado
-              ? 'Para dar de alta uno nuevo cambia a Cliente sin registrar'
-              : 'Dar de alta un cliente nuevo'"
-            @click="mostrarFormNuevoCliente = !mostrarFormNuevoCliente" />
+          <Button
+            type="button"
+            :label="mostrarFormNuevoCliente ? 'Cancelar Registro' : 'Registrar Cliente'"
+            size="small"
+            severity="info"
+            :disabled="modoClienteRegistrado"
+            :title="
+              modoClienteRegistrado
+                ? 'Para dar de alta uno nuevo cambia a Cliente sin registrar'
+                : 'Dar de alta un cliente nuevo'
+            "
+            @click="mostrarFormNuevoCliente = !mostrarFormNuevoCliente"
+          />
         </div>
 
         <!-- Formulario para crear usuario cliente ahí mismo. Le pongo
@@ -489,29 +502,59 @@ async function guardarCambios() {
           <div class="fw-bold mb-2 small">Nuevo Usuario Cliente</div>
           <div class="row g-2">
             <div class="col-6">
-              <InputText v-model="nuevoClienteUsuario" placeholder="Nombre de Usuario" class="w-100"
-                name="nuevo-cliente-usuario" autocomplete="off" />
+              <InputText
+                v-model="nuevoClienteUsuario"
+                placeholder="Nombre de Usuario"
+                class="w-100"
+                name="nuevo-cliente-usuario"
+                autocomplete="off"
+              />
             </div>
             <div class="col-6">
-              <InputText v-model="nuevoClienteCorreo" placeholder="Correo electrónico" class="w-100"
-                name="nuevo-cliente-correo" autocomplete="off" />
+              <InputText
+                v-model="nuevoClienteCorreo"
+                placeholder="Correo electrónico"
+                class="w-100"
+                name="nuevo-cliente-correo"
+                autocomplete="off"
+              />
             </div>
             <div class="col-6">
-              <InputText v-model="nuevoClienteTelefono" placeholder="Teléfono" class="w-100"
-                name="nuevo-cliente-telefono" autocomplete="off" />
+              <InputText
+                v-model="nuevoClienteTelefono"
+                placeholder="Teléfono"
+                class="w-100"
+                name="nuevo-cliente-telefono"
+                autocomplete="off"
+              />
             </div>
             <div class="col-6">
-              <InputText v-model="nuevoClienteDocumento" placeholder="NIT / CI" class="w-100"
-                name="nuevo-cliente-documento" autocomplete="off" />
+              <InputText
+                v-model="nuevoClienteDocumento"
+                placeholder="NIT / CI"
+                class="w-100"
+                name="nuevo-cliente-documento"
+                autocomplete="off"
+              />
             </div>
             <div class="col-6">
-              <InputText v-model="nuevoClienteClave" type="password" placeholder="Contraseña (mín. 6)"
-                class="w-100" name="nuevo-cliente-clave" autocomplete="new-password" />
+              <InputText
+                v-model="nuevoClienteClave"
+                type="password"
+                placeholder="Contraseña (mín. 6)"
+                class="w-100"
+                name="nuevo-cliente-clave"
+                autocomplete="new-password"
+              />
             </div>
           </div>
           <div class="text-end mt-2">
-            <Button type="button" label="Crear y Seleccionar Cliente" size="small"
-              @click="registrarNuevoClienteRapido" />
+            <Button
+              type="button"
+              label="Crear y Seleccionar Cliente"
+              size="small"
+              @click="registrarNuevoClienteRapido"
+            />
           </div>
         </div>
 
@@ -521,13 +564,22 @@ async function guardarCambios() {
           <label class="fw-semibold d-block mb-1 small">Buscar Cliente Registrado</label>
           <InputGroup>
             <InputGroupAddon><i class="pi pi-search"></i></InputGroupAddon>
-            <InputText v-model="busquedaCliente" type="text" placeholder="Nombre, NIT / CI o teléfono" />
+            <InputText
+              v-model="busquedaCliente"
+              type="text"
+              placeholder="Nombre, NIT / CI o teléfono"
+            />
           </InputGroup>
 
           <div v-if="clientesFiltrados.length > 0" class="lista-clientes mt-2">
-            <button v-for="cliente in clientesFiltrados" :key="cliente.id" type="button"
-              class="cliente-opcion" :class="{ 'is-activo': cliente.id === idClienteSeleccionado }"
-              @click="seleccionarClienteRegistrado(cliente)">
+            <button
+              v-for="cliente in clientesFiltrados"
+              :key="cliente.id"
+              type="button"
+              class="cliente-opcion"
+              :class="{ 'is-activo': cliente.id === idClienteSeleccionado }"
+              @click="seleccionarClienteRegistrado(cliente)"
+            >
               <span class="fw-semibold">{{ cliente.nombreUsuario }}</span>
               <small class="text-muted">
                 {{ nombreCompletoCliente(cliente) }} · NIT / CI {{ cliente.documento || 'S/N' }}
@@ -535,9 +587,11 @@ async function guardarCambios() {
             </button>
           </div>
           <small v-else class="text-muted d-block mt-2">
-            {{ clientesRegistrados.length === 0
-              ? 'No hay clientes registrados todavía.'
-              : 'Ningún cliente coincide con la búsqueda.' }}
+            {{
+              clientesRegistrados.length === 0
+                ? 'No hay clientes registrados todavía.'
+                : 'Ningún cliente coincide con la búsqueda.'
+            }}
           </small>
 
           <small v-if="busquedaCliente.trim() && clientesFiltrados.length > 0" class="text-muted">
@@ -561,8 +615,15 @@ async function guardarCambios() {
       <!-- Almacén -->
       <div>
         <label class="fw-semibold d-block mb-1">Almacén de Salida</label>
-        <Select v-model="idAlmacen" :options="almacenes" optionLabel="nombre" optionValue="id"
-          placeholder="Seleccione almacén" class="w-100" :disabled="almacenBloqueado" />
+        <Select
+          v-model="idAlmacen"
+          :options="almacenes"
+          optionLabel="nombre"
+          optionValue="id"
+          placeholder="Seleccione almacén"
+          class="w-100"
+          :disabled="almacenBloqueado"
+        />
         <small v-if="almacenBloqueado" class="text-muted">
           Tu usuario solo puede vender desde la sucursal que tiene asignada.
         </small>
@@ -573,8 +634,11 @@ async function guardarCambios() {
         <label class="fw-semibold d-block mb-1">Buscar pantalla</label>
         <InputGroup>
           <InputGroupAddon><i class="pi pi-search"></i></InputGroupAddon>
-          <InputText v-model="busquedaPantalla" type="text"
-            placeholder="Buscar por nombre, código SKU, marca o modelo" />
+          <InputText
+            v-model="busquedaPantalla"
+            type="text"
+            placeholder="Buscar por nombre, código SKU, marca o modelo"
+          />
         </InputGroup>
         <small v-if="busquedaPantalla.trim()" class="text-muted">
           {{ pantallasFiltradas.length }} de {{ pantallas.length }} pantallas
@@ -585,8 +649,14 @@ async function guardarCambios() {
       <div class="row g-2 align-articulos-end">
         <div class="col-12 col-md-6">
           <label class="fw-semibold d-block mb-1">Pantalla</label>
-          <Select v-model="idPantalla" :options="pantallasFiltradas" optionLabel="nombre" optionValue="id"
-            placeholder="Seleccione pantalla" class="w-100">
+          <Select
+            v-model="idPantalla"
+            :options="pantallasFiltradas"
+            optionLabel="nombre"
+            optionValue="id"
+            placeholder="Seleccione pantalla"
+            class="w-100"
+          >
             <template #option="slotProps">
               <div class="d-flex flex-column">
                 <span class="fw-semibold">{{ slotProps.option.nombre }}</span>
@@ -616,8 +686,11 @@ async function guardarCambios() {
 
       <!-- Lista de ítems con botones - y + para aumentar/disminuir cantidad -->
       <div v-if="detalles.length > 0" class="border rounded p-2">
-        <div v-for="(articulo, idx) in detalles" :key="articulo.idPantalla"
-          class="d-flex justify-content-between align-articulos-center border-bottom py-2 gap-2">
+        <div
+          v-for="(articulo, idx) in detalles"
+          :key="articulo.idPantalla"
+          class="d-flex justify-content-between align-articulos-center border-bottom py-2 gap-2"
+        >
           <div class="flex-grow-1">
             <div class="fw-bold">{{ articulo.nombre }}</div>
             <div class="small text-muted">
@@ -627,26 +700,49 @@ async function guardarCambios() {
           </div>
 
           <div class="d-flex align-articulos-center gap-1">
-            <Button type="button" label="-" size="small" severity="secondary" @click="cambiarCantidadItem(idx, -1)" />
+            <Button
+              type="button"
+              label="-"
+              size="small"
+              severity="secondary"
+              @click="cambiarCantidadItem(idx, -1)"
+            />
             <span class="px-3 fw-bold">{{ articulo.cantidad }}</span>
-            <Button type="button" label="+" size="small" severity="info"
+            <Button
+              type="button"
+              label="+"
+              size="small"
+              severity="info"
               :disabled="articulo.cantidad >= stockEnAlmacen(articulo.idPantalla)"
-              @click="cambiarCantidadItem(idx, 1)" />
+              @click="cambiarCantidadItem(idx, 1)"
+            />
           </div>
 
           <div class="fw-bold text-end" style="min-width: 90px">
             Bs. {{ (articulo.cantidad * articulo.precioUnitario).toFixed(2) }}
           </div>
 
-          <Button type="button" label="Quitar" severity="danger" text size="small" @click="quitarItem(idx)" />
+          <Button
+            type="button"
+            label="Quitar"
+            severity="danger"
+            text
+            size="small"
+            @click="quitarItem(idx)"
+          />
         </div>
       </div>
 
       <div class="row g-2 align-articulos-end">
         <div class="col-12 col-md-6">
           <label class="fw-semibold d-block mb-1">Método de pago</label>
-                          <Select v-model="tipoPago" :options="METODOS_PAGO" optionLabel="etiqueta" optionValue="valor"
-                  class="w-100" />
+          <Select
+            v-model="tipoPago"
+            :options="METODOS_PAGO"
+            optionLabel="etiqueta"
+            optionValue="valor"
+            class="w-100"
+          />
         </div>
         <div class="col-12 col-md-6 d-flex align-articulos-center gap-2 pb-2">
           <Checkbox v-model="generarFactura" :binary="true" inputId="facturaCheck" />
@@ -655,14 +751,28 @@ async function guardarCambios() {
       </div>
 
       <!-- Cobro según el método: vuelto en efectivo, QR o cuentas de destino -->
-      <DetallePago ref="panelPago" :tipo-pago="tipoPago" :total="totalVenta"
-        :nota-efectivo="`Cobra en caja en ${nombreAlmacenSeleccionado || 'la sucursal'} y entrega el cambio.`" />
+      <DetallePago
+        ref="panelPago"
+        :tipo-pago="tipoPago"
+        :total="totalVenta"
+        :nota-efectivo="`Cobra en caja en ${nombreAlmacenSeleccionado || 'la sucursal'} y entrega el cambio.`"
+      />
 
       <div class="text-end fw-bold fs-5">Total Venta: Bs. {{ totalVenta.toFixed(2) }}</div>
 
       <div class="d-flex justify-content-end gap-2">
-        <Button type="button" label="Cancelar" severity="secondary" @click="dialogoVisible = false" />
-        <Button type="button" label="Guardar Venta" :disabled="detalles.length === 0" @click="guardarCambios" />
+        <Button
+          type="button"
+          label="Cancelar"
+          severity="secondary"
+          @click="dialogoVisible = false"
+        />
+        <Button
+          type="button"
+          label="Guardar Venta"
+          :disabled="detalles.length === 0"
+          @click="guardarCambios"
+        />
       </div>
     </div>
   </Dialog>

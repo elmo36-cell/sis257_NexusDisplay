@@ -71,25 +71,47 @@ async function guardarCambios() {
 </script>
 
 <template>
-  <Dialog v-model:visible="dialogoVisible"
-    :header="props.modoEdicion ? 'Ajustar Stock en Almacén' : 'Asignar Stock a Almacén'" style="width: 26rem" modal>
+  <Dialog
+    v-model:visible="dialogoVisible"
+    :header="props.modoEdicion ? 'Ajustar Stock en Almacén' : 'Asignar Stock a Almacén'"
+    class="dialog-sm"
+    modal
+  >
     <div class="flex flex-column gap-3">
       <div>
         <label class="font-semibold block mb-1">Almacén</label>
-        <Select v-model="inventario.idAlmacen" :options="almacenes" optionLabel="nombre" optionValue="id"
-          placeholder="Seleccione un almacén" class="w-full" />
+        <Select
+          v-model="inventario.idAlmacen"
+          :options="almacenes"
+          optionLabel="nombre"
+          optionValue="id"
+          placeholder="Seleccione un almacén"
+          class="w-full"
+        />
       </div>
       <div>
         <label class="font-semibold block mb-1">Pantalla</label>
-        <Select v-model="inventario.idPantalla" :options="pantallas" optionLabel="nombre" optionValue="id"
-          placeholder="Seleccione una pantalla" class="w-full" />
+        <Select
+          v-model="inventario.idPantalla"
+          :options="pantallas"
+          optionLabel="nombre"
+          optionValue="id"
+          placeholder="Seleccione una pantalla"
+          class="w-full"
+        />
       </div>
       <div>
         <label class="font-semibold block mb-1">Cantidad en Stock</label>
         <InputNumber v-model="inventario.cantidad" :min="0" class="w-full" />
       </div>
       <div class="flex justify-end gap-2">
-        <Button type="button" label="Cancelar" icon="pi pi-times" severity="secondary" @click="dialogoVisible = false" />
+        <Button
+          type="button"
+          label="Cancelar"
+          icon="pi pi-times"
+          severity="secondary"
+          @click="dialogoVisible = false"
+        />
         <Button type="button" label="Guardar" icon="pi pi-save" @click="guardarCambios" />
       </div>
     </div>

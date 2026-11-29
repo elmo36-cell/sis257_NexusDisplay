@@ -55,12 +55,24 @@ function imprimir() {
       </div>
 
       <div class="factura-datos">
-        <div><span>Fecha</span><strong>{{ formatearFecha(venta.fecha) }}</strong></div>
-        <div><span>Cliente</span><strong>{{ venta.nombreCliente || 'S/N' }}</strong></div>
-        <div><span>NIT / CI</span><strong>{{ venta.documentoCliente || '—' }}</strong></div>
-        <div><span>Sucursal</span><strong>{{ venta.almacen?.nombre || '—' }}</strong></div>
-        <div><span>Atendido por</span><strong>{{ venta.usuario?.nombreUsuario || '—' }}</strong></div>
-        <div><span>Forma de pago</span><strong>{{ tipoPago }}</strong></div>
+        <div>
+          <span>Fecha</span><strong>{{ formatearFecha(venta.fecha) }}</strong>
+        </div>
+        <div>
+          <span>Cliente</span><strong>{{ venta.cliente?.nombre || 'S/N' }}</strong>
+        </div>
+        <div>
+          <span>NIT / CI</span><strong>{{ venta.cliente?.ci || '—' }}</strong>
+        </div>
+        <div>
+          <span>Sucursal</span><strong>{{ venta.almacen?.nombre || '—' }}</strong>
+        </div>
+        <div>
+          <span>Atendido por</span><strong>{{ venta.usuario?.nombreUsuario || '—' }}</strong>
+        </div>
+        <div>
+          <span>Forma de pago</span><strong>{{ tipoPago }}</strong>
+        </div>
       </div>
 
       <table class="factura-tabla">
@@ -81,15 +93,23 @@ function imprimir() {
             <td class="text-center">{{ detalle.cantidad }}</td>
             <td class="text-end">{{ formatearMoneda(detalle.precioUnitario) }}</td>
             <td class="text-end">
-              {{ formatearMoneda(detalle.subtotal || detalle.cantidad * detalle.precioUnitario) }}
+              {{
+                formatearMoneda(
+                  detalle.subtotal ?? Number(detalle.cantidad) * Number(detalle.precioUnitario),
+                )
+              }}
             </td>
           </tr>
         </tbody>
       </table>
 
       <div class="factura-totales">
-        <div><span>Unidades</span><span>{{ totalUnidades }}</span></div>
-        <div class="factura-total"><span>Total</span><span>{{ formatearMoneda(venta.total) }}</span></div>
+        <div>
+          <span>Unidades</span><span>{{ totalUnidades }}</span>
+        </div>
+        <div class="factura-total">
+          <span>Total</span><span>{{ formatearMoneda(venta.total) }}</span>
+        </div>
       </div>
 
       <p class="factura-pie">
@@ -99,7 +119,9 @@ function imprimir() {
 
     <template #footer>
       <div class="d-flex justify-content-end gap-2">
-        <button type="button" class="btn btn-outline-secondary" @click="abierto = false">Cerrar</button>
+        <button type="button" class="btn btn-outline-secondary" @click="abierto = false">
+          Cerrar
+        </button>
         <button type="button" class="btn btn-primary" @click="imprimir">
           <i class="pi pi-print me-1"></i>Imprimir
         </button>

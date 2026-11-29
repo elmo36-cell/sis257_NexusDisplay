@@ -9,15 +9,23 @@ import { CreateUsuarioDto } from './dto/create-usuario.dto';
 import { RegistroClienteDto } from './dto/registro-cliente.dto';
 import { UpdateUsuarioDto } from './dto/update-usuario.dto';
 import { Usuario } from './entities/usuario.entity';
+import { Cliente } from '../clientes/entities/cliente.entity';
+
 import { RolNombre } from './enums/rol-nombre.enum';
 import { ID_ROL_POR_NOMBRE } from './enums/rol-id.enum';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
+import { Repository, DataSource } from 'typeorm';
 
 @Injectable()
 export class UsuariosService implements OnModuleInit {
   constructor(
-    @InjectRepository(Usuario) private repositorioUsuarios: Repository<Usuario>,
+    @InjectRepository(Usuario)
+    private repositorioUsuarios: Repository<Usuario>,
+
+    @InjectRepository(Cliente)
+    private repositorioClientes: Repository<Cliente>,
+
+    private dataSource: DataSource,
   ) {}
 
   /**
@@ -25,90 +33,132 @@ export class UsuariosService implements OnModuleInit {
    * (admin, vendedor y cliente). Si ya existen no los piso: solo les completo
    * los datos que estén vacíos, así no se pierden las claves ya cambiadas.
    */
-  async onModuleInit() {
-    const usuariosBase = [
-      {
-        nombreUsuario: 'admin',
-        nombre: 'Carlos',
-        primerApellido: 'Mendoza',
-        segundoApellido: 'Rojas',
-        correo: 'admin@nexusdisplay.com',
-        telefono: '70011122',
-        clave: process.env.DEFAULT_PASSWORD || '123456',
-        rol: RolNombre.ADMIN,
-        activo: true,
-      },
-      {
-        nombreUsuario: 'vendedor',
-        nombre: 'Lucía',
-        primerApellido: 'Fernández',
-        segundoApellido: 'Vargas',
-        correo: 'vendedor@nexusdisplay.com',
-        telefono: '70033344',
-        clave: process.env.DEFAULT_PASSWORD || '123456',
-        rol: RolNombre.VENDEDOR,
-        activo: true,
-      },
-      {
-        nombreUsuario: 'cliente',
-        nombre: 'Diego',
-        primerApellido: 'Ramírez',
-        segundoApellido: 'Soto',
-        correo: 'cliente@nexusdisplay.com',
-        telefono: '70055566',
-        clave: process.env.DEFAULT_PASSWORD || '123456',
-        rol: RolNombre.CLIENTE,
-        activo: true,
-      },
-    ];
+async onModuleInit() {
+  const usuariosBase = [
+    {
+      nombreUsuario: 'admin',
+      nombre: 'Carlos',
+      primerApellido: 'Mendoza',
+      segundoApellido: 'Rojas',
+      correo: 'admin@nexusdisplay.com',
+      telefono: '70011122',
+      clave: process.env.DEFAULT_PASSWORD || '123456',
+      rol: RolNombre.ADMIN,
+      activo: true,
+    },
+    {
+      nombreUsuario: 'vendedor',
+      nombre: 'Lucía',
+      primerApellido: 'Fernández',
+      segundoApellido: 'Vargas',
+      correo: 'vendedor@nexusdisplay.com',
+      telefono: '70033344',
+      clave: process.env.DEFAULT_PASSWORD || '123456',
+      rol: RolNombre.VENDEDOR,
+      activo: true,
+    },
+    {
+      nombreUsuario: 'cliente',
+      nombre: 'Diego',
+      primerApellido: 'Ramírez',
+      segundoApellido: 'Soto',
+      correo: 'cliente@nexusdisplay.com',
+      telefono: '70055566',
+      documento: 'CLIENTE-01',
+      clave: process.env.DEFAULT_PASSWORD || '123456',
+      rol: RolNombre.CLIENTE,
+      activo: true,
+    },
+  ];
 
-    for (const item of usuariosBase) {
-      const existente = await this.repositorioUsuarios.findOneBy({
-        nombreUsuario: item.nombreUsuario,
+  for (const item of usuariosBase) {
+    let existente = await this.repositorioUsuarios.findOneBy({
+      nombreUsuario: item.nombreUsuario,
+    });
+
+    if (!existente) {
+      const nuevo = new Usuario();
+      Object.assign(nuevo, item);
+
+      nuevo.idRol = ID_ROL_POR_NOMBRE[item.rol];
+
+      existente = await this.repositorioUsuarios.save(nuevo);
+    } else {
+      let modificado = false;
+
+      if (existente.rol !== item.rol) {
+        existente.rol = item.rol;
+        modificado = true;
+      }
+
+      if (!existente.idRol) {
+        existente.idRol = ID_ROL_POR_NOMBRE[item.rol];
+        modificado = true;
+      }
+
+      if (!existente.telefono) {
+        existente.telefono = item.telefono;
+        modificado = true;
+      }
+
+      if (!existente.nombre) {
+        existente.nombre = item.nombre;
+        modificado = true;
+      }
+
+      if (!existente.primerApellido) {
+        existente.primerApellido = item.primerApellido;
+        modificado = true;
+      }
+
+      if (!existente.segundoApellido) {
+        existente.segundoApellido = item.segundoApellido;
+        modificado = true;
+      }
+
+      if (modificado) {
+        existente = await this.repositorioUsuarios.save(existente);
+      }
+    }
+
+    // Sincronizar el usuario de prueba CLIENTE
+    if (item.rol === RolNombre.CLIENTE) {
+      const clienteVinculado = await this.repositorioClientes.findOne({
+        where: {
+          usuario: { id: existente.id },
+        },
+        withDeleted: true,
       });
 
-      if (!existente) {
-        const nuevo = new Usuario();
-        Object.assign(nuevo, item);
-        // La columna id_rol es obligatoria en la tabla, así que la lleno con
-        // el id que corresponde al nombre del rol (1=ADMIN, 2=VENDEDOR,
-        // 3=CLIENTE). Antes no la ponía y el INSERT fallaba al arrancar.
-        nuevo.idRol = ID_ROL_POR_NOMBRE[item.rol];
-        await this.repositorioUsuarios.save(nuevo);
-      } else {
-        let modificado = false;
-        if (existente.rol !== item.rol) {
-          existente.rol = item.rol;
-          modificado = true;
-        }
-        // Si algún usuario viejo quedó con id_rol en null (por eso no
-        // arrancaba la API), se lo completo acá con el id de su rol.
-        if (!existente.idRol) {
-          existente.idRol = ID_ROL_POR_NOMBRE[item.rol];
-          modificado = true;
-        }
-        if (!existente.telefono) {
-          existente.telefono = item.telefono;
-          modificado = true;
-        }
-        if (!existente.nombre) {
-          existente.nombre = item.nombre;
-          modificado = true;
-        }
-        if (!existente.primerApellido) {
-          existente.primerApellido = item.primerApellido;
-          modificado = true;
-        }
-        if (!existente.segundoApellido) {
-          existente.segundoApellido = item.segundoApellido;
-          modificado = true;
-        }
-        if (modificado) {
-          await this.repositorioUsuarios.save(existente);
+      if (!clienteVinculado) {
+        const clientePorCi = await this.repositorioClientes.findOne({
+          where: { ci: item.documento },
+          withDeleted: true,
+        });
+
+        if (!clientePorCi) {
+          const nombreCompleto = [
+            item.nombre,
+            item.primerApellido,
+            item.segundoApellido,
+          ]
+            .filter((nombre) => nombre.trim() !== '')
+            .join(' ');
+
+          const nuevoCliente = this.repositorioClientes.create({
+            nombre: nombreCompleto,
+            ci: item.documento,
+            telefono: item.telefono,
+            direccion: null,
+            usuario: existente,
+          });
+
+          await this.repositorioClientes.save(nuevoCliente);
         }
       }
     }
   }
+}
 
   /**
    * Crear usuario desde el panel.
@@ -124,13 +174,18 @@ export class UsuariosService implements OnModuleInit {
     idAlmacenCreador?: number | null,
   ): Promise<Usuario> {
     if (rolCreador === RolNombre.CLIENTE) {
-      throw new ForbiddenException('Los clientes no tienen permiso para registrar usuarios.');
+      throw new ForbiddenException(
+        'Los clientes no tienen permiso para registrar usuarios.',
+      );
     }
 
     const rolSolicitado = datosUsuario.rol || RolNombre.CLIENTE;
 
-    // Si quien crea es VENDEDOR, solo puede registrar usuarios con rol CLIENTE
-    if (rolCreador === RolNombre.VENDEDOR && rolSolicitado !== RolNombre.CLIENTE) {
+    // El vendedor solamente puede registrar clientes
+    if (
+      rolCreador === RolNombre.VENDEDOR &&
+      rolSolicitado !== RolNombre.CLIENTE
+    ) {
       throw new ForbiddenException(
         'Como VENDEDOR solo tienes permiso para añadir nuevos clientes.',
       );
@@ -142,23 +197,74 @@ export class UsuariosService implements OnModuleInit {
         { correo: datosUsuario.correo },
       ],
     });
-    if (existe) throw new ConflictException('El usuario o correo ya existe');
+
+    if (existe) {
+      throw new ConflictException('El usuario o correo ya existe');
+    }
 
     const usuario = new Usuario();
     Object.assign(usuario, datosUsuario);
-    usuario.rol = rolCreador === RolNombre.ADMIN ? rolSolicitado : RolNombre.CLIENTE;
-    usuario.idRol = datosUsuario.idRol ?? ID_ROL_POR_NOMBRE[usuario.rol];
 
-    // Si el que registra es VENDEDOR, el cliente nuevo queda en la sucursal del
-    // vendedor: así ve el stock de esa tienda en el catálogo y en la tabla de
-    // usuarios se lo encuentra filtrando por sucursal.
+    usuario.rol =
+      rolCreador === RolNombre.ADMIN ? rolSolicitado : RolNombre.CLIENTE;
+
+    usuario.idRol = ID_ROL_POR_NOMBRE[usuario.rol];
+
+    // Si lo registra un vendedor, asignamos su almacén
     if (rolCreador === RolNombre.VENDEDOR) {
       usuario.idAlmacen = idAlmacenCreador ?? null;
     }
 
-    const guardado = await this.repositorioUsuarios.save(usuario);
-    delete (guardado as any).clave;
-    return guardado;
+    return this.dataSource.transaction(async (manager) => {
+      const repositorioUsuarios = manager.getRepository(Usuario);
+      const repositorioClientes = manager.getRepository(Cliente);
+
+      const guardado = await repositorioUsuarios.save(usuario);
+
+      // Solo generamos un registro en clientes si el rol es CLIENTE
+      if (guardado.rol === RolNombre.CLIENTE) {
+        if (!guardado.documento) {
+          throw new ConflictException(
+            'El documento es obligatorio para registrar un cliente.',
+          );
+        }
+
+        const clienteExistente = await repositorioClientes.findOne({
+          where: { ci: guardado.documento },
+        });
+
+        if (clienteExistente) {
+          throw new ConflictException(
+            'Ya existe un cliente registrado con ese documento.',
+          );
+        }
+
+        const nombreCompleto = [
+          guardado.nombre,
+          guardado.primerApellido,
+          guardado.segundoApellido,
+        ]
+          .filter(
+            (nombre) => typeof nombre === 'string' && nombre.trim() !== '',
+          )
+          .join(' ');
+
+        const cliente = repositorioClientes.create({
+          nombre: nombreCompleto,
+          ci: guardado.documento,
+          telefono: guardado.telefono ?? null,
+          direccion: null,
+          usuario: guardado,
+        });
+
+        await repositorioClientes.save(cliente);
+      }
+
+      const respuesta: Partial<Usuario> = { ...guardado };
+      delete respuesta.clave;
+
+      return respuesta as Usuario;
+    });
   }
 
   /**
@@ -169,44 +275,73 @@ export class UsuariosService implements OnModuleInit {
    * El catch del código 23505 es por si dos personas se registran al mismo
    * tiempo con el mismo usuario: ahí responde la restricción UNIQUE de Postgres.
    */
-  async registrarCliente(dto: RegistroClienteDto): Promise<Usuario> {
-    const existe = await this.repositorioUsuarios.findOne({
+
+  async registrarCliente(dto: RegistroClienteDto) {
+    const usuarioExistente = await this.repositorioUsuarios.findOne({
       where: [{ nombreUsuario: dto.nombreUsuario }, { correo: dto.correo }],
       withDeleted: true,
     });
-    if (existe) {
+
+    if (usuarioExistente) {
       throw new ConflictException(
-        'El nombre de usuario o el correo ya están registrados. Inicia sesión.',
+        'El nombre de usuario o correo ya está registrado',
       );
     }
 
-    const usuario = new Usuario();
-    Object.assign(usuario, dto);
-    usuario.nombre = dto.nombre;
-    usuario.primerApellido = dto.primerApellido;
-    usuario.segundoApellido = dto.segundoApellido || null;
-    // El CI / NIT es obligatorio en el registro público: con ese documento se
-    // identifica al cliente en la venta y en la factura.
-    usuario.documento = dto.documento;
-    usuario.rol = RolNombre.CLIENTE;
-    usuario.idRol = ID_ROL_POR_NOMBRE[RolNombre.CLIENTE];
-    usuario.activo = true;
+    const idRol = ID_ROL_POR_NOMBRE[RolNombre.CLIENTE];
 
-    try {
-      const guardado = await this.repositorioUsuarios.save(usuario);
-      delete (guardado as any).clave;
-      return guardado;
-    } catch (error) {
-      // Carrera con otro registro simultáneo del mismo usuario o correo.
-      if ((error as { code?: string })?.code === '23505') {
+    return this.dataSource.transaction(async (manager) => {
+      const repositorioUsuarios = manager.getRepository(Usuario);
+      const repositorioClientes = manager.getRepository(Cliente);
+
+      const clienteExistente = await repositorioClientes.findOne({
+        where: { ci: dto.documento },
+        withDeleted: true,
+      });
+
+      if (clienteExistente) {
         throw new ConflictException(
-          'El nombre de usuario o el correo ya están registrados. Inicia sesión.',
+          'El documento ya está registrado como cliente',
         );
       }
-      throw error;
-    }
-  }
 
+      const usuario = repositorioUsuarios.create({
+        nombre: dto.nombre,
+        primerApellido: dto.primerApellido,
+        segundoApellido: dto.segundoApellido,
+        nombreUsuario: dto.nombreUsuario,
+        correo: dto.correo,
+        telefono: dto.telefono,
+        documento: dto.documento,
+        clave: dto.clave,
+        rol: RolNombre.CLIENTE,
+        idRol,
+        activo: true,
+      });
+
+      const usuarioGuardado = await repositorioUsuarios.save(usuario);
+
+      const nombreCompleto = [
+        dto.nombre,
+        dto.primerApellido,
+        dto.segundoApellido,
+      ]
+        .filter((nombre) => typeof nombre === 'string' && nombre.trim() !== '')
+        .join(' ');
+
+      const cliente = repositorioClientes.create({
+        nombre: nombreCompleto,
+        ci: dto.documento,
+        telefono: dto.telefono ?? null,
+        direccion: null,
+        usuario: usuarioGuardado,
+      });
+
+      await repositorioClientes.save(cliente);
+
+      return usuarioGuardado;
+    });
+  }
   async listar(rolSolicitante?: RolNombre): Promise<Usuario[]> {
     // El VENDEDOR solo ve la lista de CLIENTES; el ADMIN ve todos
     if (rolSolicitante === RolNombre.VENDEDOR) {
@@ -267,11 +402,16 @@ export class UsuariosService implements OnModuleInit {
         'usuario.idAlmacen',
       ])
       .addSelect('usuario.clave')
-      .where('usuario.nombreUsuario = :nombreUsuario', { nombreUsuario: nombreUsuario.trim() })
+      .where('usuario.nombreUsuario = :nombreUsuario', {
+        nombreUsuario: nombreUsuario.trim(),
+      })
       .getOne();
   }
 
-  async actualizar(id: number, datosUsuario: UpdateUsuarioDto): Promise<Usuario> {
+  async actualizar(
+    id: number,
+    datosUsuario: UpdateUsuarioDto,
+  ): Promise<Usuario> {
     const usuario = await this.obtenerPorId(id);
     Object.assign(usuario, datosUsuario);
     const actualizado = await this.repositorioUsuarios.save(usuario);

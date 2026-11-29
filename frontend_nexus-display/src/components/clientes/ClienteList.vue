@@ -23,6 +23,7 @@ const clientesFiltrados = computed(() =>
       cliente.ci,
       cliente.telefono ?? '',
       cliente.direccion ?? '',
+      cliente.usuario?.nombreUsuario ?? '',
     ]),
   ),
 )
@@ -77,6 +78,7 @@ defineExpose({ obtenerLista })
             <th>CI/NIT</th>
             <th>Teléfono</th>
             <th>Dirección</th>
+            <th>Cuenta de acceso</th>
             <th>Acciones</th>
           </tr>
         </thead>
@@ -88,6 +90,18 @@ defineExpose({ obtenerLista })
             <td>{{ cliente.ci }}</td>
             <td>{{ cliente.telefono || '-' }}</td>
             <td>{{ cliente.direccion || '-' }}</td>
+
+            <td>
+              <span v-if="cliente.usuario?.nombreUsuario" class="cuenta-usuario">
+                <i class="pi pi-user"></i>
+                {{ cliente.usuario.nombreUsuario }}
+              </span>
+
+              <span v-else class="sin-cuenta">
+                <i class="pi pi-user-minus"></i>
+                Sin cuenta
+              </span>
+            </td>
 
             <td class="acciones">
               <Button
@@ -111,7 +125,7 @@ defineExpose({ obtenerLista })
           </tr>
 
           <tr v-if="clientesFiltrados.length === 0">
-            <td colspan="6" class="sin-registros">No se encontraron clientes.</td>
+            <td colspan="7" class="sin-registros">No se encontraron clientes.</td>
           </tr>
         </tbody>
       </table>

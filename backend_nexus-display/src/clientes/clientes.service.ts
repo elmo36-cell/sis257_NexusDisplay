@@ -9,12 +9,16 @@ import { Repository } from 'typeorm';
 import { Cliente } from './entities/cliente.entity';
 import { CreateClienteDto } from './dto/create-cliente.dto';
 import { UpdateClienteDto } from './dto/update-cliente.dto';
+import { Usuario } from '../usuarios/entities/usuario.entity';
 
 @Injectable()
 export class ClientesService {
   constructor(
     @InjectRepository(Cliente)
     private readonly clienteRepository: Repository<Cliente>,
+
+    @InjectRepository(Usuario)
+    private readonly usuarioRepository: Repository<Usuario>,
   ) {}
 
   async create(createClienteDto: CreateClienteDto) {
@@ -26,19 +30,51 @@ export class ClientesService {
       throw new ConflictException('El documento ya está registrado');
     }
 
-    const cliente = this.clienteRepository.create(createClienteDto);
+    let usuario: Usuario | null = null;
+
+    if (createClienteDto.idUsuario != null) {
+      usuario = await this.usuarioRepository.findOne({
+        where: { id: createClienteDto.idUsuario },
+      });
+
+      if (!usuario) {
+        throw new NotFoundException('El usuario vinculado no existe');
+      }
+
+      const clienteVinculado = await this.clienteRepository.findOne({
+        where: { usuario: { id: usuario.id } },
+      });
+
+      if (clienteVinculado) {
+        throw new ConflictException(
+          'Este usuario ya está vinculado a otro cliente',
+        );
+      }
+    }
+
+    const datosCliente = { ...createClienteDto };
+    delete datosCliente.idUsuario;
+
+    const cliente = this.clienteRepository.create({
+      ...datosCliente,
+      usuario,
+    });
 
     return await this.clienteRepository.save(cliente);
   }
 
   async findAll() {
     return await this.clienteRepository.find({
+      relations: { usuario: true },
       order: { id: 'DESC' },
     });
   }
 
   async findOne(id: number) {
-    const cliente = await this.clienteRepository.findOneBy({ id });
+    const cliente = await this.clienteRepository.findOne({
+      where: { id },
+      relations: { usuario: true },
+    });
 
     if (!cliente) {
       throw new NotFoundException('Cliente no encontrado');
@@ -60,7 +96,36 @@ export class ClientesService {
       }
     }
 
-    Object.assign(cliente, updateClienteDto);
+    if (updateClienteDto.idUsuario !== undefined) {
+      if (updateClienteDto.idUsuario === null) {
+        cliente.usuario = null;
+      } else {
+        const usuario = await this.usuarioRepository.findOne({
+          where: { id: updateClienteDto.idUsuario },
+        });
+
+        if (!usuario) {
+          throw new NotFoundException('El usuario vinculado no existe');
+        }
+
+        const clienteVinculado = await this.clienteRepository.findOne({
+          where: { usuario: { id: usuario.id } },
+        });
+
+        if (clienteVinculado && clienteVinculado.id !== id) {
+          throw new ConflictException(
+            'Este usuario ya está vinculado a otro cliente',
+          );
+        }
+
+        cliente.usuario = usuario;
+      }
+    }
+
+    const datosCliente = { ...updateClienteDto };
+    delete datosCliente.idUsuario;
+
+    Object.assign(cliente, datosCliente);
 
     return await this.clienteRepository.save(cliente);
   }

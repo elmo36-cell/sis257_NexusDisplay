@@ -34,21 +34,16 @@ const etiquetasPago: Record<string, string> = {
 const puedeFacturar = computed(() => sesion.rol === 'ADMIN' || sesion.rol === 'VENDEDOR')
 const columnas = computed(() => (puedeFacturar.value ? 8 : 7))
 
-const ventasVisibles = computed(() => {
-  const base =
-    sesion.rol === 'CLIENTE'
-      ? ventas.value.filter((venta) => venta.idUsuario === sesion.userId)
-      : ventas.value
-
-  return base.filter((venta) =>
+const ventasVisibles = computed(() =>
+  ventas.value.filter((venta) =>
     coincideBusqueda(busqueda.value, [
-      venta.nombreCliente,
-      venta.documentoCliente,
+      venta.cliente?.nombre,
+      venta.cliente?.ci,
       venta.usuario?.nombreUsuario,
       venta.almacen?.nombre,
     ]),
-  )
-})
+  ),
+)
 
 // La tabla puede tener cientos de ventas, así que la pagino de 15 en 15 para que
 // no se sature la vista. Los filtros de búsqueda se respetan porque pagino la
@@ -146,8 +141,8 @@ defineExpose({ obtenerLista })
               </td>
               <td class="d-none d-sm-table-cell cell-muted">{{ formatearFecha(venta.fecha) }}</td>
               <td>
-                <div class="cell-strong">{{ venta.nombreCliente || 'S/N' }}</div>
-                <div class="cell-muted">{{ venta.documentoCliente || '—' }}</div>
+                <div class="cell-strong">{{ venta.cliente?.nombre || 'S/N' }}</div>
+                <div class="cell-muted">{{ venta.cliente?.ci || '—' }}</div>
                 <div class="cell-muted d-md-none">
                   <i class="pi pi-building me-1"></i>{{ venta.almacen?.nombre || 'Sucursal no registrada' }}
                 </div>

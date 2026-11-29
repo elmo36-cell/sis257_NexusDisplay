@@ -5,7 +5,12 @@ import {
   CreateDateColumn,
   UpdateDateColumn,
   DeleteDateColumn,
+  OneToOne,
+  JoinColumn,
+  RelationId,
 } from 'typeorm';
+
+import { Usuario } from '../../usuarios/entities/usuario.entity';
 
 @Entity('clientes')
 export class Cliente {
@@ -19,10 +24,18 @@ export class Cliente {
   ci: string;
 
   @Column({ type: 'varchar', length: 20, nullable: true })
-  telefono: string;
+  telefono: string | null;
 
   @Column({ type: 'varchar', length: 200, nullable: true })
-  direccion: string;
+  direccion: string | null;
+
+  // Vinculación opcional con una cuenta de Usuario
+  @OneToOne(() => Usuario, { nullable: true })
+  @JoinColumn({ name: 'id_usuario' })
+  usuario: Usuario | null;
+
+  @RelationId((cliente: Cliente) => cliente.usuario)
+  idUsuario: number | null;
 
   @CreateDateColumn({ name: 'fecha_creacion' })
   fechaCreacion: Date;

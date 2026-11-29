@@ -7,14 +7,19 @@ export type TipoPago = 'EFECTIVO' | 'QR / YAPE' | 'TRANSFERENCIA BANCARIA' | 'TA
 
 export interface Venta {
   id: number
+  idCliente: number | null
   idUsuario: number
   idAlmacen: number
-  nombreCliente: string
-  documentoCliente: string
   tipoPago?: TipoPago | null
   fecha: string
   total: number
   usuario: Usuario
   almacen: Almacen
+  cliente?: {
+    id: number
+    nombre: string
+    ci: string
+    telefono?: string | null
+  } | null
   detalles: DetalleVenta[]
 }

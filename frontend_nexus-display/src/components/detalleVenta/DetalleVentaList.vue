@@ -31,7 +31,7 @@ const emit = defineEmits<{ editar: [detalle: DetalleVenta] }>()
 const busqueda = ref('')
 
 const columnas = computed(() => {
-  let total = 6
+  let total = 7
   if (props.mostrarVenta) total += 2
   if (props.editable) total += 1
   return total
@@ -42,7 +42,8 @@ const detallesFiltrados = computed(() =>
     coincideBusqueda(busqueda.value, [
       det.pantalla?.nombre,
       det.pantalla?.codigo,
-      det.venta?.nombreCliente,
+      det.venta?.cliente?.nombre,
+      det.venta?.cliente?.ci,
       String(det.idVenta ?? det.venta?.id ?? ''),
     ]),
   ),
@@ -83,7 +84,7 @@ watch(busqueda, () => irAPagina(1))
           <tr v-for="(det, indice) in filasPagina" :key="det.id">
             <td>{{ inicioRango + indice }}</td>
             <td v-if="mostrarVenta" class="fw-bold">#{{ det.idVenta || det.venta?.id }}</td>
-            <td v-if="mostrarVenta">{{ det.venta?.nombreCliente || 'S/N' }}</td>
+            <td v-if="mostrarVenta">{{ det.venta?.cliente?.nombre || 'S/N' }}</td>
             <td>{{ det.pantalla?.codigo || '-' }}</td>
             <td class="fw-semibold text-dark">{{ det.pantalla?.nombre }}</td>
             <td>
@@ -93,7 +94,7 @@ watch(busqueda, () => irAPagina(1))
             </td>
             <td>{{ formatearMoneda(det.precioUnitario) }}</td>
             <td class="fw-bold text-primary">
-              {{ formatearMoneda(det.subtotal || Number(det.cantidad) * Number(det.precioUnitario)) }}
+              {{ formatearMoneda(det.subtotal ?? Number(det.cantidad) * Number(det.precioUnitario)) }}
             </td>
             <td v-if="editable" class="text-center">
               <Button icon="pi pi-pencil" severity="secondary" text aria-label="Editar línea de venta"

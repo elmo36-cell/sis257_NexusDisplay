@@ -1,3 +1,4 @@
+
 import {
   Column,
   CreateDateColumn,
@@ -21,8 +22,11 @@ export class Venta {
   @PrimaryGeneratedColumn('identity')
   id: number;
 
-  @Column('integer', { name: 'id_cliente' })
-  idCliente: number;
+  @Column('integer', {
+    name: 'id_cliente',
+    nullable: true,
+  })
+  idCliente: number | null;
 
   @Column('integer', { name: 'id_usuario' })
   idUsuario: number;
@@ -60,16 +64,25 @@ export class Venta {
   @DeleteDateColumn({ name: 'fecha_eliminacion' })
   fechaEliminacion: Date;
 
-  @ManyToOne(() => Cliente)
-  @JoinColumn({ name: 'id_cliente', referencedColumnName: 'id' })
-  cliente: Cliente;
+  @ManyToOne(() => Cliente, { nullable: true })
+  @JoinColumn({
+    name: 'id_cliente',
+    referencedColumnName: 'id',
+  })
+  cliente: Cliente | null;
 
   @ManyToOne(() => Usuario, (usuario) => usuario.ventas)
-  @JoinColumn({ name: 'id_usuario', referencedColumnName: 'id' })
+  @JoinColumn({
+    name: 'id_usuario',
+    referencedColumnName: 'id',
+  })
   usuario: Usuario;
 
   @ManyToOne(() => Almacen, (almacen) => almacen.ventas)
-  @JoinColumn({ name: 'id_almacen', referencedColumnName: 'id' })
+  @JoinColumn({
+    name: 'id_almacen',
+    referencedColumnName: 'id',
+  })
   almacen: Almacen;
 
   @OneToMany(() => DetalleVenta, (detalles) => detalles.venta)

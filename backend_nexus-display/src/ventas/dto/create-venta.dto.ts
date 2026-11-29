@@ -29,12 +29,12 @@ export class CreateVentaDto {
   @IsPositive({ message: 'El ID del almacén debe ser un número positivo' })
   readonly idAlmacen: number;
 
-  @ApiProperty()
+  @ApiProperty({ required: false, nullable: true, example: 1 })
+  @IsOptional()
   @Type(() => Number)
-  @IsNotEmpty({ message: 'El ID del Cliente es obligatorio' })
   @IsInt({ message: 'El ID del Cliente debe ser un número entero' })
   @IsPositive({ message: 'El ID del Cliente debe ser un número positivo' })
-  readonly idCliente: number;
+  readonly idCliente?: number | null;
 
   @ApiProperty({ enum: TipoPago, required: false, default: TipoPago.EFECTIVO })
   @IsOptional()

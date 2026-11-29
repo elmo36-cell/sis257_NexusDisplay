@@ -4,6 +4,8 @@ import {
   IsNotEmpty,
   IsOptional,
   MaxLength,
+  IsInt,
+  Min,
 } from 'class-validator';
 
 export class CreateClienteDto {
@@ -46,4 +48,14 @@ export class CreateClienteDto {
   @IsOptional()
   @MaxLength(200)
   direccion?: string;
+
+  @ApiPropertyOptional({
+    description: 'Identificador del usuario vinculado al cliente',
+    example: 1,
+    nullable: true,
+  })
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  idUsuario?: number | null;
 }

@@ -2600,3 +2600,29 @@ table.w-full tbody tr:hover td {
     width: 95vw !important;
   }
 }
+
+
+/* Clinte List Cuantas*/
+.cuenta-usuario,
+.sin-cuenta {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 10px;
+  border-radius: 20px;
+  font-size: 10px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.cuenta-usuario {
+  color: #dcdddf;
+  background-color: #299c38;
+  border: 1px solid #adb4bd;
+}
+
+.sin-cuenta {
+  color: #64748b;
+  background-color: #f1f5f9;
+  border: 1px solid #e2e8f0;
+}

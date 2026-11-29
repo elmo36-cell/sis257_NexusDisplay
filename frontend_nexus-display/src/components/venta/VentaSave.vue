@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { Almacen } from '@/models/almacen'
 import type { Pantalla } from '@/models/pantalla'
-import type { Usuario } from '@/models/usuario'
+import type { Cliente } from '@/models/cliente'
 import type { TipoPago } from '@/models/venta'
 import DetallePago from '@/components/pago/DetallePago.vue'
 import clienteApi from '@/plugins/axios'
@@ -28,7 +28,7 @@ const emit = defineEmits(['guardar', 'close', 'factura'])
 
 const almacenes = ref<Almacen[]>([])
 const pantallas = ref<Pantalla[]>([])
-const clientesRegistrados = ref<Usuario[]>([])
+const clientesRegistrados = ref<Cliente[]>([])
 
 const idAlmacen = ref<number | null>(null)
 const tipoCliente = ref<'SIN_REGISTRAR' | 'REGISTRADO'>('SIN_REGISTRAR')
@@ -49,20 +49,18 @@ const nombreAlmacenSeleccionado = computed(
 )
 
 const mostrarFormNuevoCliente = ref(false)
-const nuevoClienteUsuario = ref('')
-const nuevoClienteCorreo = ref('')
+const nuevoClienteNombre = ref('')
 const nuevoClienteTelefono = ref('')
 const nuevoClienteDocumento = ref('')
-const nuevoClienteClave = ref('')
+const nuevoClienteDireccion = ref('')
 
 // Dejo el alta rápida en blanco (incluida la contraseña) para no arrastrar lo
 // que se escribió en una venta anterior.
 function limpiarFormularioClienteRapido() {
-  nuevoClienteUsuario.value = ''
-  nuevoClienteCorreo.value = ''
+  nuevoClienteNombre.value = ''
   nuevoClienteTelefono.value = ''
   nuevoClienteDocumento.value = ''
-  nuevoClienteClave.value = ''
+  nuevoClienteDireccion.value = ''
 }
 
 // Con "Cliente registrado" tildado no tiene sentido dar de alta otro cliente:
@@ -84,27 +82,17 @@ watch(mostrarFormNuevoCliente, (abierto) => {
 // Buscador de clientes registrados: filtro por nombre y NIT / CI (y también el
 // teléfono, que suele dictarse en caja) para no abrir una lista larga a ojo.
 const busquedaCliente = ref('')
+
 const clientesFiltrados = computed(() =>
-  clientesRegistrados.value.filter((usuario) =>
+  clientesRegistrados.value.filter((cliente) =>
     coincideBusqueda(busquedaCliente.value, [
-      usuario.nombreUsuario,
-      usuario.nombre,
-      usuario.primerApellido,
-      usuario.segundoApellido,
-      usuario.documento,
-      usuario.telefono,
+      cliente.nombre,
+      cliente.ci,
+      cliente.telefono,
+      cliente.direccion,
     ]),
   ),
 )
-
-// Nombre para la factura: uso nombre y apellidos si los cargó y, si no, el
-// nombre de usuario.
-function nombreCompletoCliente(cliente: Usuario): string {
-  return (
-    [cliente.nombre, cliente.primerApellido, cliente.segundoApellido].filter(Boolean).join(' ') ||
-    cliente.nombreUsuario
-  )
-}
 
 const idPantalla = ref<number | null>(null)
 
@@ -185,21 +173,24 @@ const dialogoVisible = computed({
 })
 
 async function cargarDatos() {
-  const [resAlm, resPan, resUsu] = await Promise.all([
+  const [resAlm, resPan, resCli] = await Promise.all([
     clienteApi.get('almacenes'),
     clienteApi.get('pantallas'),
-    clienteApi.get('usuarios').catch(() => ({ data: [] })),
+    clienteApi.get('clientes'),
   ])
+
   almacenes.value = resAlm.data
   pantallas.value = resPan.data
-  clientesRegistrados.value = (resUsu.data as Usuario[]).filter((u) => u.rol === 'CLIENTE')
+  clientesRegistrados.value = resCli.data as Cliente[]
 
   if (almacenes.value.length > 0 && !idAlmacen.value) {
     idAlmacen.value = almacenes.value[0]?.id ?? null
   }
+
   if (sesion.rol === 'VENDEDOR' && sesion.tieneSucursal) {
     idAlmacen.value = sesion.idAlmacen
   }
+
   if (pantallas.value.length > 0 && !idPantalla.value) {
     idPantalla.value = pantallas.value[0]?.id ?? null
   }
@@ -232,12 +223,11 @@ watch(
 
 // Al elegir un cliente registrado piso el "S/N" y el "0" de la venta anónima
 // con sus datos reales, que es lo que se imprime en la factura.
-function seleccionarClienteRegistrado(cliente: Usuario) {
+function seleccionarClienteRegistrado(cliente: Cliente) {
   idClienteSeleccionado.value = cliente.id
-  nombreCliente.value = nombreCompletoCliente(cliente)
-  documentoCliente.value = cliente.documento ?? ''
+  nombreCliente.value = cliente.nombre
+  documentoCliente.value = cliente.ci
 }
-
 // Cambio de tipo de cliente: al volver a "sin registrar" dejo los valores por
 // defecto (S/N y 0) y al pasar a "registrado" limpio esos dos campos para que
 // el cajero escriba o elija un cliente, sin que el S/N se cuele en la factura.
@@ -338,36 +328,32 @@ function quitarItem(indice: number) {
 }
 
 async function registrarNuevoClienteRapido() {
-  // El CI / NIT también es obligatorio: con ese documento queda identificado
-  // el cliente en la venta y en la factura.
-  if (
-    !nuevoClienteUsuario.value ||
-    !nuevoClienteCorreo.value ||
-    !nuevoClienteDocumento.value.trim() ||
-    !nuevoClienteClave.value
-  ) {
-    notify.warn('Completa usuario, correo, NIT / CI y contraseña para registrar al cliente')
+  if (!nuevoClienteNombre.value.trim() || !nuevoClienteDocumento.value.trim()) {
+    notify.warn('Completa el nombre y el NIT / CI del cliente')
     return
   }
+
   try {
-    const res = await clienteApi.post('usuarios', {
-      nombreUsuario: nuevoClienteUsuario.value,
-      correo: nuevoClienteCorreo.value,
-      telefono: nuevoClienteTelefono.value,
+    const res = await clienteApi.post('clientes', {
+      nombre: nuevoClienteNombre.value.trim(),
       documento: nuevoClienteDocumento.value.trim(),
-      clave: nuevoClienteClave.value,
-      rol: 'CLIENTE',
-      activo: true,
+      telefono: nuevoClienteTelefono.value.trim(),
+      direccion: nuevoClienteDireccion.value.trim(),
     })
-    const creado: Usuario = res.data
+
+    const creado: Cliente = res.data
+
     clientesRegistrados.value.push(creado)
+
     tipoCliente.value = 'REGISTRADO'
     idClienteSeleccionado.value = creado.id
-    nombreCliente.value = nombreCompletoCliente(creado)
-    documentoCliente.value = creado.documento ?? ''
+    nombreCliente.value = creado.nombre
+    documentoCliente.value = creado.ci
+
     mostrarFormNuevoCliente.value = false
     limpiarFormularioClienteRapido()
-    notify.success(`Cliente "${creado.nombreUsuario}" registrado y seleccionado`)
+
+    notify.success('Cliente registrado y seleccionado')
   } catch (error) {
     notify.error(mensajeDeError(error, 'Error al registrar el cliente'))
   }
@@ -407,8 +393,10 @@ async function guardarCambios() {
     const { data: creada } = await clienteApi.post('ventas', {
       idUsuario: Number(sesion.userId || 1),
       idAlmacen: Number(idAlmacen.value),
+      idCliente: tipoCliente.value === 'REGISTRADO' ? idClienteSeleccionado.value : null,
       nombreCliente: nombreCliente.value.trim() || 'S/N',
       documentoCliente: documentoCliente.value.trim() || '0',
+
       tipoPago: tipoPago.value,
       detalles: detalles.value.map((d) => ({
         idVenta: 1,
@@ -498,56 +486,27 @@ async function guardarCambios() {
         <!-- Formulario para crear usuario cliente ahí mismo. Le pongo
              autocomplete="off" y nombres que no parecen de login para que el
              navegador no lo rellene con las credenciales del que está logueado. -->
-        <div v-if="mostrarFormNuevoCliente" class="p-3 mb-3 rounded border" autocomplete="off">
-          <div class="fw-bold mb-2 small">Nuevo Usuario Cliente</div>
+        <div v-if="mostrarFormNuevoCliente" class="p-3 mb-3 rounded border">
+          <div class="fw-bold mb-2 small">Nuevo Cliente</div>
+
           <div class="row g-2">
-            <div class="col-6">
-              <InputText
-                v-model="nuevoClienteUsuario"
-                placeholder="Nombre de Usuario"
-                class="w-100"
-                name="nuevo-cliente-usuario"
-                autocomplete="off"
-              />
+            <div class="col-12 col-md-6">
+              <InputText v-model="nuevoClienteNombre" placeholder="Nombre completo" class="w-100" />
             </div>
-            <div class="col-6">
-              <InputText
-                v-model="nuevoClienteCorreo"
-                placeholder="Correo electrónico"
-                class="w-100"
-                name="nuevo-cliente-correo"
-                autocomplete="off"
-              />
+
+            <div class="col-12 col-md-6">
+              <InputText v-model="nuevoClienteDocumento" placeholder="NIT / CI" class="w-100" />
             </div>
-            <div class="col-6">
-              <InputText
-                v-model="nuevoClienteTelefono"
-                placeholder="Teléfono"
-                class="w-100"
-                name="nuevo-cliente-telefono"
-                autocomplete="off"
-              />
+
+            <div class="col-12 col-md-6">
+              <InputText v-model="nuevoClienteTelefono" placeholder="Teléfono" class="w-100" />
             </div>
-            <div class="col-6">
-              <InputText
-                v-model="nuevoClienteDocumento"
-                placeholder="NIT / CI"
-                class="w-100"
-                name="nuevo-cliente-documento"
-                autocomplete="off"
-              />
-            </div>
-            <div class="col-6">
-              <InputText
-                v-model="nuevoClienteClave"
-                type="password"
-                placeholder="Contraseña (mín. 6)"
-                class="w-100"
-                name="nuevo-cliente-clave"
-                autocomplete="new-password"
-              />
+
+            <div class="col-12 col-md-6">
+              <InputText v-model="nuevoClienteDireccion" placeholder="Dirección" class="w-100" />
             </div>
           </div>
+
           <div class="text-end mt-2">
             <Button
               type="button"
@@ -580,9 +539,10 @@ async function guardarCambios() {
               :class="{ 'is-activo': cliente.id === idClienteSeleccionado }"
               @click="seleccionarClienteRegistrado(cliente)"
             >
-              <span class="fw-semibold">{{ cliente.nombreUsuario }}</span>
+              <span class="fw-semibold">{{ cliente.nombre }}</span>
               <small class="text-muted">
-                {{ nombreCompletoCliente(cliente) }} · NIT / CI {{ cliente.documento || 'S/N' }}
+                NIT / CI {{ cliente.ci || 'S/N' }}
+                <span v-if="cliente.telefono"> · Teléfono {{ cliente.telefono }}</span>
               </small>
             </button>
           </div>

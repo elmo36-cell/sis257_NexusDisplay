@@ -6,7 +6,7 @@
 -- Ejecútalo sobre la base de desarrollo, no sobre producción.
 --
 -- Contenido:
---   12 sucursales | 325 usuarios (1 admin, 24 vendedores, 300 clientes)
+--   12 sucursales | 25 usuarios (1 admin, 24 vendedores) | 1 200 clientes
 --   20 marcas | 300 modelos | 720 productos (pantallas, baterías, pines, placas)
 --   48 proveedores | 9 000 registros de inventario
 --   80 compras con detalle | 600 ventas con detalle
@@ -35,6 +35,15 @@ ALTER TABLE usuarios ADD COLUMN IF NOT EXISTS id_rol INTEGER DEFAULT 3;
 ALTER TABLE usuarios ADD COLUMN IF NOT EXISTS id_almacen INTEGER;
 ALTER TABLE ventas ADD COLUMN IF NOT EXISTS tipo_pago VARCHAR(30) DEFAULT 'EFECTIVO';
 
+-- La tabla clientes es la única fuente de datos de clientes.
+ALTER TABLE clientes ADD COLUMN IF NOT EXISTS id_almacen INTEGER;
+
+-- El decorador suelto de la entidad Compra creó esta columna duplicada.
+ALTER TABLE compras DROP COLUMN IF EXISTS "idUsuarioId";
+
+-- Una venta puede quedar como consumidor final (sin cliente registrado).
+ALTER TABLE ventas ALTER COLUMN id_cliente DROP NOT NULL;
+
 TRUNCATE TABLE
   detalle_venta,
   ventas,
@@ -48,6 +57,7 @@ TRUNCATE TABLE
   categorias,
   proveedores,
   almacenes,
+  clientes,
   usuarios
 RESTART IDENTITY CASCADE;
 
@@ -69,7 +79,7 @@ INSERT INTO almacenes (id, nombre, direccion, telefono) VALUES
 (12, 'Sucursal Yacuiba', 'Av. San Martín #118, Zona Centro - Yacuiba, Tarija', '46823311');
 
 -- ============================================================================
--- 2. USUARIOS: 1 ADMIN + 24 VENDEDORES (2 por sucursal) + 300 CLIENTES
+-- 2. USUARIOS: 1 ADMIN + 24 VENDEDORES (2 por sucursal)
 -- ============================================================================
 INSERT INTO usuarios (id, id_rol, nombre_usuario, nombre, primer_apellido, segundo_apellido,
                       correo, telefono, clave, rol, id_almacen, activo) VALUES
@@ -125,46 +135,41 @@ INSERT INTO usuarios (id, id_rol, nombre_usuario, nombre, primer_apellido, segun
 (24, 2, 'vend_yacuiba1', 'Nelson', 'Paniagua', 'Rojas', 'yacuiba1@nexusdisplay.com', '79041023',
  '$2b$10$/gYhW33A4muEGna1Yp1ulO73abo8P0rnmH7zKNg1fDA40eM/rk3Qu', 'VENDEDOR', 12, true),
 (25, 2, 'vend_yacuiba2', 'Jimena', 'Parada', 'Barrientos', 'yacuiba2@nexusdisplay.com', '79041024',
- '$2b$10$/gYhW33A4muEGna1Yp1ulO73abo8P0rnmH7zKNg1fDA40eM/rk3Qu', 'VENDEDOR', 12, true),
+ '$2b$10$/gYhW33A4muEGna1Yp1ulO73abo8P0rnmH7zKNg1fDA40eM/rk3Qu', 'VENDEDOR', 12, true);
 
--- CLIENTE DEMO (usuario/clave del login web)
-(26, 3, 'cliente', 'Diego', 'Ramírez', 'Soto', 'cliente@nexusdisplay.com', '70055566',
- '$2b$10$/gYhW33A4muEGna1Yp1ulO73abo8P0rnmH7zKNg1fDA40eM/rk3Qu', 'CLIENTE', NULL, true);
-
--- 299 CLIENTES MÁS (IDs 27 al 325), generados con nombres y apellidos combinados
-WITH nombres(lista) AS (
-  VALUES (ARRAY['Ana','María','Carlos','Juan','Lucía','Pedro','Daniela','Jorge','Sofía','Miguel',
-                'Valeria','Fernando','Gabriela','Ricardo','Natalia','Roberto','Patricia','Hugo',
-                'Claudia','Raúl','Verónica','Óscar','Paola','Sergio','Mónica','Andrés','Carolina',
-                'Gustavo','Adriana','Cristian','Vanessa','Álvaro','Rocío','Marco','Beatriz','Héctor',
-                'Noemí','Gonzalo','Karina','Iván'])
-),
-apellidos(lista) AS (
-  VALUES (ARRAY['Mamani','Quispe','Flores','Choque','Rojas','Condori','Vargas','Gutiérrez','Cruz',
-                'Medina','Aguilar','Castro','Ortiz','Silva','Romero','Suárez','Mendoza','Peralta',
-                'Salazar','Chávez','Ramos','Delgado','Vega','Fuentes','Campos','Zambrana','Padilla',
-                'Navarro','Miranda','Arteaga','Tórrez','Huanca','Apaza','Tito','Laura','Copa','Nina',
-                'Solíz','Pacheco','Villarroel'])
-)
-INSERT INTO usuarios (id, id_rol, nombre_usuario, nombre, primer_apellido, segundo_apellido,
-                      correo, telefono, clave, rol, id_almacen, activo)
+-- ============================================================================
+-- 2.1 CLIENTES (1 200: 100 por sucursal, dados de alta en los últimos 90 días)
+--     Viven SOLO en la tabla clientes; ya no se crean como usuarios.
+--     Documento y teléfono únicos porque multiplican por 137 y 37 (mod 1 000 000).
+-- ============================================================================
+INSERT INTO clientes (id, id_almacen, nombre, documento, telefono, direccion,
+                      fecha_creacion, fecha_modificacion)
 SELECT
-  26 + g,
-  3,
-  'cli_' || LPAD(g::text, 3, '0'),
-  n.lista[1 + ((g * 11) % 40)],
-  a1.lista[1 + ((g * 7) % 40)],
-  a2.lista[1 + ((g * 17) % 40)],
-  'cli' || LPAD(g::text, 3, '0') || '@nexusdisplay.com',
+  g,
+  1 + ((g - 1) % 12),
+  (ARRAY['Ana','María','Carlos','Juan','Lucía','Pedro','Daniela','Jorge','Sofía','Miguel',
+         'Valeria','Fernando','Gabriela','Ricardo','Natalia','Roberto','Patricia','Hugo',
+         'Claudia','Raúl','Verónica','Óscar','Paola','Sergio','Mónica','Andrés','Carolina',
+         'Gustavo','Adriana','Cristian','Vanessa','Álvaro','Rocío','Marco','Beatriz','Héctor',
+         'Noemí','Gonzalo','Karina','Iván'])[1 + ((g * 11) % 40)] || ' ' ||
+  (ARRAY['Mamani','Quispe','Flores','Choque','Rojas','Condori','Vargas','Gutiérrez','Cruz',
+         'Medina','Aguilar','Castro','Ortiz','Silva','Romero','Suárez','Mendoza','Peralta',
+         'Salazar','Chávez','Ramos','Delgado','Vega','Fuentes','Campos','Zambrana','Padilla',
+         'Navarro','Miranda','Arteaga','Tórrez','Huanca','Apaza','Tito','Laura','Copa','Nina',
+         'Solíz','Pacheco','Villarroel'])[1 + ((g * 7) % 40)] || ' ' ||
+  (ARRAY['Mamani','Quispe','Flores','Choque','Rojas','Condori','Vargas','Gutiérrez','Cruz',
+         'Medina','Aguilar','Castro','Ortiz','Silva','Romero','Suárez','Mendoza','Peralta',
+         'Salazar','Chávez','Ramos','Delgado','Vega','Fuentes','Campos','Zambrana','Padilla',
+         'Navarro','Miranda','Arteaga','Tórrez','Huanca','Apaza','Tito','Laura','Copa','Nina',
+         'Solíz','Pacheco','Villarroel'])[1 + ((g * 17) % 40)],
+  '5' || LPAD(((g * 137) % 1000000)::text, 6, '0'),
   '7' || LPAD(((g * 37) % 1000000)::text, 6, '0'),
-  '$2b$10$/gYhW33A4muEGna1Yp1ulO73abo8P0rnmH7zKNg1fDA40eM/rk3Qu',
-  'CLIENTE',
-  NULL,
-  true
-FROM generate_series(1, 299) AS g
-CROSS JOIN nombres n
-CROSS JOIN apellidos a1
-CROSS JOIN apellidos a2;
+  (ARRAY['Sucre','Sucre','La Paz','El Alto','Cochabamba','Santa Cruz',
+         'Potosí','Oruro','Tarija','Trinidad','Montero','Yacuiba'])[1 + ((g - 1) % 12)]
+    || ', Av. ' || (1 + (g % 12)) || ' #' || (100 + (g % 900)),
+  NOW() - (1 + ((g * 7) % 90)) * INTERVAL '1 day',
+  NOW() - (1 + ((g * 7) % 90)) * INTERVAL '1 day'
+FROM generate_series(1, 1200) AS g;
 
 -- ============================================================================
 -- 3. MARCAS (20)
@@ -533,22 +538,24 @@ WHERE t.id_compra = c.id;
 -- ============================================================================
 -- 11. VENTAS (600) CON DETALLE
 --     Repartidas en las 12 sucursales, atendidas por los vendedores de cada una
---     y con clientes registrados. Fechas dentro de los últimos 180 días.
+--     y con un cliente de la MISMA sucursal. La fecha de venta es posterior al
+--     alta del cliente y dentro de los últimos 90 días.
 -- ============================================================================
-INSERT INTO ventas (id, id_usuario, id_almacen, nombre_cliente, documento_cliente,
-                    tipo_pago, fecha, total, fecha_creacion)
+INSERT INTO ventas (id, id_cliente, id_usuario, id_almacen, tipo_pago, fecha, total, fecha_creacion)
 SELECT
   g.id,
+  cl.id,
   2 + 2 * ((g.id - 1) % 12) + (g.id % 2),
-  1 + ((g.id - 1) % 12),
-  u.nombre || ' ' || u.primer_apellido,
-  '5' || LPAD(((g.id * 137) % 1000000)::text, 6, '0'),
+  cl.id_almacen,
   (ARRAY['EFECTIVO','QR / YAPE','TRANSFERENCIA BANCARIA','TARJETA'])[1 + (g.id % 4)],
-  NOW() - ((g.id * 3) % 180) * INTERVAL '1 day' - ((g.id % 12) * INTERVAL '1 hour'),
+  LEAST(cl.fecha_creacion + (((g.id % 30) + 1) || ' days')::interval,
+        NOW() - INTERVAL '1 hour'),
   0,
-  NOW() - ((g.id * 3) % 180) * INTERVAL '1 day' - ((g.id % 12) * INTERVAL '1 hour')
+  LEAST(cl.fecha_creacion + (((g.id % 30) + 1) || ' days')::interval,
+        NOW() - INTERVAL '1 hour')
 FROM generate_series(1, 600) AS g(id)
-JOIN usuarios u ON u.id = 26 + ((g.id * 7) % 300);
+JOIN clientes cl
+  ON cl.id = 1 + ((g.id - 1) % 12) + 12 * ((g.id - 1) % 100);
 
 INSERT INTO detalle_venta (id_venta, id_pantalla, cantidad, precio_unitario, subtotal)
 SELECT
@@ -579,7 +586,7 @@ DECLARE
 BEGIN
   FOREACH t IN ARRAY ARRAY['almacenes','usuarios','marcas','modelos','pantallas','proveedores',
                            'compras','detalle_compra','ventas','detalle_venta',
-                           'inventario_almacen','categorias','calidades'] LOOP
+                           'inventario_almacen','categorias','calidades','clientes'] LOOP
     EXECUTE format(
       'SELECT setval(pg_get_serial_sequence(%L, %L), COALESCE((SELECT MAX(id) FROM %I), 1))',
       t, 'id', t
@@ -595,7 +602,11 @@ COMMIT;
 SELECT 'almacenes' AS tabla, COUNT(*) AS filas FROM almacenes
 UNION ALL SELECT 'usuarios (admin)', COUNT(*) FROM usuarios WHERE rol = 'ADMIN'
 UNION ALL SELECT 'usuarios (vendedores)', COUNT(*) FROM usuarios WHERE rol = 'VENDEDOR'
-UNION ALL SELECT 'usuarios (clientes)', COUNT(*) FROM usuarios WHERE rol = 'CLIENTE'
+UNION ALL SELECT 'usuarios (clientes, debe ser 0)', COUNT(*) FROM usuarios WHERE rol = 'CLIENTE'
+UNION ALL SELECT 'clientes', COUNT(*) FROM clientes
+UNION ALL SELECT 'clientes por sucursal (mínimo)', MIN(total) FROM (
+  SELECT COUNT(*)::int AS total FROM clientes GROUP BY id_almacen
+) por_sucursal
 UNION ALL SELECT 'marcas', COUNT(*) FROM marcas
 UNION ALL SELECT 'modelos', COUNT(*) FROM modelos
 UNION ALL SELECT 'categorias', COUNT(*) FROM categorias

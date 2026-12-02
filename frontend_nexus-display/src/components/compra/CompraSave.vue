@@ -6,7 +6,6 @@ import type { Pantalla } from '@/models/pantalla'
 import type { TipoPago } from '@/models/venta'
 import DetallePago from '@/components/pago/DetallePago.vue'
 import clienteApi from '@/plugins/axios'
-import { useSesionStore } from '@/stores'
 import { METODOS_PAGO } from '@/config/pagos'
 import { aFechaLocal, formatearMoneda } from '@/helpers'
 import { coincideBusqueda } from '@/helpers/busqueda'
@@ -22,7 +21,6 @@ import {
 } from 'primevue'
 import { computed, ref, watch } from 'vue'
 
-const sesion = useSesionStore()
 const props = defineProps({
   mostrar: Boolean,
   compra: {
@@ -237,10 +235,7 @@ async function guardarCambios() {
       })
       notify.success('Compra actualizada y stock corregido')
     } else {
-      await clienteApi.post('compras', {
-        ...cuerpo,
-        idUsuario: Number(sesion.userId || 1),
-      })
+      await clienteApi.post('compras', cuerpo)
       // Leo el vuelto antes de vaciar el detalle, que reinicia el panel.
       const cambio = panelPago.value?.cambio ?? 0
       notify.success('Compra registrada y stock actualizado exitosamente')

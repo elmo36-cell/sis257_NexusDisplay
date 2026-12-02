@@ -29,6 +29,10 @@ const emit = defineEmits(['guardar', 'close', 'factura'])
 const almacenes = ref<Almacen[]>([])
 const pantallas = ref<Pantalla[]>([])
 const clientesRegistrados = ref<Cliente[]>([])
+// Un usuario CLIENTE no puede consultar la cartera completa: el POS le pide
+// solo su propio registro a /clientes/mios.
+const clientePropio = ref<Cliente | null>(null)
+const esCliente = computed(() => sesion.rol === 'CLIENTE')
 
 const idAlmacen = ref<number | null>(null)
 const tipoCliente = ref<'SIN_REGISTRAR' | 'REGISTRADO'>('SIN_REGISTRAR')
@@ -173,15 +177,29 @@ const dialogoVisible = computed({
 })
 
 async function cargarDatos() {
-  const [resAlm, resPan, resCli] = await Promise.all([
+  const [resAlm, resPan] = await Promise.all([
     clienteApi.get('almacenes'),
     clienteApi.get('pantallas'),
-    clienteApi.get('clientes'),
   ])
 
   almacenes.value = resAlm.data
   pantallas.value = resPan.data
-  clientesRegistrados.value = resCli.data as Cliente[]
+
+  if (esCliente.value) {
+    // /clientes está reservado a admin y vendedores; el cliente autenticado
+    // solo puede leer su ficha con /clientes/mios.
+    try {
+      const { data } = await clienteApi.get<Cliente>('clientes/mios')
+      clientePropio.value = data
+      clientesRegistrados.value = [data]
+    } catch {
+      clientePropio.value = null
+      clientesRegistrados.value = []
+    }
+  } else {
+    const { data } = await clienteApi.get('clientes')
+    clientesRegistrados.value = data as Cliente[]
+  }
 
   if (almacenes.value.length > 0 && !idAlmacen.value) {
     idAlmacen.value = almacenes.value[0]?.id ?? null
@@ -217,12 +235,23 @@ watch(
       if (sesion.rol === 'VENDEDOR' && sesion.tieneSucursal) {
         idAlmacen.value = sesion.idAlmacen
       }
+      // Para el CLIENTE dejo fija su propia ficha como comprador.
+      aplicarClientePropio()
     }
   },
 )
 
 // Al elegir un cliente registrado piso el "S/N" y el "0" de la venta anónima
 // con sus datos reales, que es lo que se imprime en la factura.
+function aplicarClientePropio(): boolean {
+  if (!esCliente.value || !clientePropio.value) return false
+  tipoCliente.value = 'REGISTRADO'
+  idClienteSeleccionado.value = clientePropio.value.id
+  nombreCliente.value = clientePropio.value.nombre
+  documentoCliente.value = clientePropio.value.ci
+  return true
+}
+
 function seleccionarClienteRegistrado(cliente: Cliente) {
   idClienteSeleccionado.value = cliente.id
   nombreCliente.value = cliente.nombre
@@ -328,6 +357,9 @@ function quitarItem(indice: number) {
 }
 
 async function registrarNuevoClienteRapido() {
+  // El alta de clientes es solo para admin y vendedores.
+  if (esCliente.value) return
+
   if (!nuevoClienteNombre.value.trim() || !nuevoClienteDocumento.value.trim()) {
     notify.warn('Completa el nombre y el NIT / CI del cliente')
     return
@@ -336,7 +368,7 @@ async function registrarNuevoClienteRapido() {
   try {
     const res = await clienteApi.post('clientes', {
       nombre: nuevoClienteNombre.value.trim(),
-      documento: nuevoClienteDocumento.value.trim(),
+      ci: nuevoClienteDocumento.value.trim(),
       telefono: nuevoClienteTelefono.value.trim(),
       direccion: nuevoClienteDireccion.value.trim(),
     })
@@ -391,9 +423,12 @@ async function guardarCambios() {
 
   try {
     const { data: creada } = await clienteApi.post('ventas', {
-      idUsuario: Number(sesion.userId || 1),
       idAlmacen: Number(idAlmacen.value),
-      idCliente: tipoCliente.value === 'REGISTRADO' ? idClienteSeleccionado.value : null,
+      idCliente: esCliente.value
+        ? (clientePropio.value?.id ?? null)
+        : tipoCliente.value === 'REGISTRADO'
+          ? idClienteSeleccionado.value
+          : null,
       nombreCliente: nombreCliente.value.trim() || 'S/N',
       documentoCliente: documentoCliente.value.trim() || '0',
 
@@ -446,7 +481,10 @@ async function guardarCambios() {
            (almacén), luego qué se lleva (pantallas) y al final cómo paga. -->
       <!-- Opciones de Cliente: Sin registrar / Registrado / Nuevo Usuario -->
       <div class="p-3 rounded border">
-        <div class="d-flex justify-content-between align-articulos-center mb-2 flex-wrap gap-2">
+        <div
+          v-if="!esCliente"
+          class="d-flex justify-content-between align-articulos-center mb-2 flex-wrap gap-2"
+        >
           <div class="d-flex gap-3">
             <label class="d-flex align-articulos-center gap-1" style="cursor: pointer">
               <input
@@ -519,7 +557,7 @@ async function guardarCambios() {
 
         <!-- Buscador de cliente registrado: los resultados se eligen con un
              clic en la misma lista, sin desplegable aparte. -->
-        <div v-if="tipoCliente === 'REGISTRADO'" class="mb-2">
+        <div v-if="tipoCliente === 'REGISTRADO' && !esCliente" class="mb-2">
           <label class="fw-semibold d-block mb-1 small">Buscar Cliente Registrado</label>
           <InputGroup>
             <InputGroupAddon><i class="pi pi-search"></i></InputGroupAddon>
@@ -563,13 +601,17 @@ async function guardarCambios() {
         <div class="row g-2">
           <div class="col-12 col-md-7">
             <label class="fw-semibold d-block mb-1 small">Nombre Cliente</label>
-            <InputText v-model="nombreCliente" class="w-100" placeholder="S/N" />
+            <InputText v-model="nombreCliente" class="w-100" placeholder="S/N" :disabled="esCliente" />
           </div>
           <div class="col-12 col-md-5">
             <label class="fw-semibold d-block mb-1 small">NIT / CI</label>
-            <InputText v-model="documentoCliente" class="w-100" placeholder="NIT / CI" />
+            <InputText v-model="documentoCliente" class="w-100" placeholder="NIT / CI" :disabled="esCliente" />
           </div>
         </div>
+
+        <small v-if="esCliente" class="text-muted d-block mt-2">
+          La venta se registra a tu nombre; no puedes elegir otro cliente.
+        </small>
       </div>
 
       <!-- Almacén -->

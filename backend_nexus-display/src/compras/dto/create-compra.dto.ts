@@ -1,6 +1,6 @@
 import { ApiProperty } from "@nestjs/swagger";
 import { Type } from "class-transformer";
-import { ArrayMinSize, IsArray, IsInt, IsNotEmpty, IsNumber, IsOptional, IsPositive, IsString, MaxLength, Min, ValidateNested } from "class-validator";
+import { ArrayMinSize, IsArray, IsInt, IsNotEmpty, IsPositive, ValidateNested } from "class-validator";
 import { CreateDetalleCompraDto } from "../../detalles-compra/dto/create-detalle-compra.dto";
 
 export class CreateCompraDto {
@@ -9,12 +9,6 @@ export class CreateCompraDto {
   @IsInt({ message: 'El ID del proveedor debe ser un número entero' })
   @IsPositive({ message: 'El ID del proveedor debe ser un número positivo' })
   readonly idProveedor: number;
-
-  @ApiProperty({ example: 1 })
-  @IsNotEmpty({ message: 'El ID del usuario es obligatorio' })
-  @IsInt({ message: 'El ID del usuario debe ser un número entero' })
-  @IsPositive({ message: 'El ID del usuario debe ser un número positivo' })
-  readonly idUsuario: number;
 
   @ApiProperty({ example: 1 })
   @IsNotEmpty({ message: 'El almacén es obligatorio' })

@@ -13,6 +13,7 @@ import { InventarioAlmacen } from '../inventario-almacen/entities/inventario-alm
 import { Pantalla } from '../pantallas/entities/pantalla.entity';
 import { Proveedor } from '../proveedores/entities/proveedor.entity';
 import { Almacen } from '../almacenes/entities/almacen.entity';
+import { DetalleVenta } from '../detalles-venta/entities/detalle-venta.entity';
 
 /**
  * Relaciones que devuelvo siempre con una compra completa (proveedor, almacén,
@@ -39,10 +40,18 @@ export class ComprasService {
     private readonly fuenteDatos: DataSource,
   ) {}
 
-  async crear(datosCompra: CreateCompraDto): Promise<Compra> {
+  async crear(
+    datosCompra: CreateCompraDto & { idUsuario: number },
+  ): Promise<Compra> {
     if (!datosCompra.detalles || datosCompra.detalles.length === 0) {
       throw new BadRequestException(
         'La compra debe incluir al menos una pantalla en el detalle',
+      );
+    }
+
+    if (!datosCompra.idUsuario) {
+      throw new BadRequestException(
+        'No se pudo identificar al usuario que registra la compra',
       );
     }
 
@@ -69,7 +78,7 @@ export class ComprasService {
 
       const compra = new Compra();
       compra.idProveedor = datosCompra.idProveedor;
-      compra.idUsuario = datosCompra.idUsuario || 1;
+      compra.idUsuario = datosCompra.idUsuario;
       compra.idAlmacen = datosCompra.idAlmacen;
       compra.total = 0;
 
@@ -288,8 +297,71 @@ export class ComprasService {
     await manager.save(InventarioAlmacen, nuevoInventario);
   }
 
+  /**
+   * Anulo una compra en transacción. Antes de tocar el stock reviso que ninguna
+   * unidad comprada en esa sucursal se haya vendido después del alta: si ya se
+   * vendió, la compra no se puede anular porque el inventario quedaría
+   * descuadrado. Si se puede, devuelvo las unidades al stock y hago el soft
+   * delete de la cabecera y de sus líneas.
+   */
   async eliminar(id: number): Promise<Compra> {
     const compra = await this.obtenerPorId(id);
-    return this.repositorioCompras.softRemove(compra);
+    const ejecutor = this.fuenteDatos.createQueryRunner();
+    await ejecutor.connect();
+    await ejecutor.startTransaction();
+
+    try {
+      const conflictos: string[] = [];
+
+      for (const detalle of compra.detalles) {
+        const vendidas = await ejecutor.manager
+          .createQueryBuilder(DetalleVenta, 'detalle')
+          .innerJoin('detalle.venta', 'venta')
+          .where('detalle.id_pantalla = :idPantalla', {
+            idPantalla: detalle.idPantalla,
+          })
+          .andWhere('venta.id_almacen = :idAlmacen', {
+            idAlmacen: compra.idAlmacen,
+          })
+          .andWhere('venta.fecha >= :fecha', { fecha: compra.fecha })
+          .andWhere('detalle.fecha_eliminacion IS NULL')
+          .andWhere('venta.fecha_eliminacion IS NULL')
+          .select('COALESCE(SUM(detalle.cantidad), 0)', 'total')
+          .getRawOne<{ total: string }>();
+
+        const totalVendido = Number(vendidas?.total ?? 0);
+
+        if (totalVendido > 0) {
+          const nombre =
+            detalle.pantalla?.nombre ?? `Pantalla #${detalle.idPantalla}`;
+          conflictos.push(`${nombre} (${totalVendido} uds. vendidas)`);
+        }
+      }
+
+      if (conflictos.length > 0) {
+        throw new BadRequestException(
+          `No se puede anular la compra: ya se vendieron unidades de ${conflictos.join(', ')}`,
+        );
+      }
+
+      for (const detalle of compra.detalles) {
+        await this.ajustarStock(
+          ejecutor.manager,
+          detalle.idPantalla,
+          compra.idAlmacen,
+          -Number(detalle.cantidad),
+        );
+        await ejecutor.manager.softRemove(DetalleCompra, detalle);
+      }
+
+      const compraEliminada = await ejecutor.manager.softRemove(Compra, compra);
+      await ejecutor.commitTransaction();
+      return compraEliminada;
+    } catch (error) {
+      await ejecutor.rollbackTransaction();
+      throw error;
+    } finally {
+      await ejecutor.release();
+    }
   }
 }

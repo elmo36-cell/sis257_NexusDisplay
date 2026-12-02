@@ -172,8 +172,12 @@ defineExpose({ obtenerLista })
 
     <Dialog v-model:visible="mostrarConfirmDialog" header="Anular Compra" :style="{ width: '25rem' }" modal>
       <p>
-        ¿Deseas anular la compra <strong>#{{ compraDelete?.id }}</strong> y descontar el stock
-        ingresado?
+        ¿Deseas anular la compra <strong>#{{ compraDelete?.id }}</strong> y devolver al stock las
+        unidades ingresadas?
+      </p>
+      <p class="small text-muted mb-0">
+        Solo se puede anular si ninguna de esas unidades se vendió en la sucursal desde la fecha de
+        la compra.
       </p>
       <div class="d-flex justify-content-end gap-2">
         <Button type="button" label="Cancelar" severity="secondary" @click="mostrarConfirmDialog = false" />

@@ -12,11 +12,6 @@ export class Compra {
   @Column('int', { name: 'id_proveedor' })
   idProveedor: number;
 
-  @ManyToOne(() => Proveedor, (proveedor) => proveedor.compras, {
-    onDelete: 'RESTRICT',
-    onUpdate: 'CASCADE',
-  })
-
   @Column('int', { name: 'id_usuario' })
   idUsuario: number;
 
@@ -43,7 +38,10 @@ export class Compra {
   @DeleteDateColumn({ name: 'fecha_eliminacion' })
   fechaEliminacion: Date;
 
-  @ManyToOne(() => Proveedor, proveedor => proveedor.compras)
+  @ManyToOne(() => Proveedor, (proveedor) => proveedor.compras, {
+    onDelete: 'RESTRICT',
+    onUpdate: 'CASCADE',
+  })
   @JoinColumn({ name: 'id_proveedor', referencedColumnName: 'id' })
   proveedor: Proveedor;
 

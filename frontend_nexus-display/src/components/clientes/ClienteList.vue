@@ -1,10 +1,12 @@
 <script setup lang="ts">
-import { ref, computed, onMounted } from 'vue'
+import { ref, computed, onMounted, watch } from 'vue'
 import type { Cliente } from '@/models/cliente'
 import clienteApi from '@/plugins/axios'
 import { coincideBusqueda } from '@/helpers/busqueda'
 import { cargarRegistros } from '@/helpers/listas'
 import { mensajeDeError, notify } from '@/helpers/notificaciones'
+import { usePaginacion } from '@/helpers/paginacion'
+import PaginacionTabla from '@/components/PaginacionTabla.vue'
 import { Button, Dialog, InputGroup, InputGroupAddon, InputText } from 'primevue'
 
 const RUTA_API = 'clientes'
@@ -27,6 +29,13 @@ const clientesFiltrados = computed(() =>
     ]),
   ),
 )
+
+// La cartera puede ser larga, así que la pagino de 15 en 15 igual que el
+// resto de los listados, en vez de obligar a scrollear toda la tabla.
+const { paginaActual, totalPaginas, filasPagina, inicioRango, finRango, paginasBloque, irAPagina, irABloque } =
+  usePaginacion(clientesFiltrados)
+
+watch(busqueda, () => irAPagina(1))
 
 async function obtenerLista() {
   await cargarRegistros(clientes, RUTA_API, 'No se pudo cargar la lista de clientes')
@@ -84,8 +93,8 @@ defineExpose({ obtenerLista })
         </thead>
 
         <tbody>
-          <tr v-for="(cliente, index) in clientesFiltrados" :key="cliente.id">
-            <td>{{ index + 1 }}</td>
+          <tr v-for="(cliente, index) in filasPagina" :key="cliente.id">
+            <td>{{ inicioRango + index }}</td>
             <td>{{ cliente.nombre }}</td>
             <td>{{ cliente.ci }}</td>
             <td>{{ cliente.telefono || '-' }}</td>
@@ -124,12 +133,17 @@ defineExpose({ obtenerLista })
             </td>
           </tr>
 
-          <tr v-if="clientesFiltrados.length === 0">
+          <tr v-if="!clientesFiltrados.length">
             <td colspan="7" class="sin-registros">No se encontraron clientes.</td>
           </tr>
         </tbody>
       </table>
     </div>
+
+    <PaginacionTabla :pagina-actual="paginaActual" :total-paginas="totalPaginas"
+      :inicio-rango="inicioRango" :fin-rango="finRango" :total-registros="clientesFiltrados.length"
+      :paginas-bloque="paginasBloque" etiqueta="clientes" aria-label="Paginación de clientes"
+      @ir-a-pagina="irAPagina" @ir-a-bloque="irABloque" />
 
     <Dialog
       v-model:visible="mostrarConfirmacion"

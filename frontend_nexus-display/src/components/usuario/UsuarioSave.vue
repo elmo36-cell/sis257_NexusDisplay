@@ -2,12 +2,10 @@
 import type { Usuario } from '@/models/usuario'
 import type { Almacen } from '@/models/almacen'
 import clienteApi from '@/plugins/axios'
-import { useSesionStore } from '@/stores'
 import { mensajeDeError, notify } from '@/helpers/notificaciones'
 import { Button, Dialog, InputText, Select, Checkbox } from 'primevue'
 import { computed, onMounted, ref, watch } from 'vue'
 
-const sesion = useSesionStore()
 const RUTA_API = 'usuarios'
 const props = defineProps({
   mostrar: Boolean,
@@ -23,7 +21,6 @@ const usuario = ref<Usuario>({ ...props.usuario })
 const almacenes = ref<Almacen[]>([])
 
 async function cargarAlmacenes() {
-  if (sesion.rol !== 'ADMIN') return
   try {
     const { data } = await clienteApi.get('almacenes')
     almacenes.value = Array.isArray(data) ? data : []
@@ -34,13 +31,8 @@ async function cargarAlmacenes() {
 
 onMounted(cargarAlmacenes)
 
-// Si es ADMIN puede elegir ADMIN, VENDEDOR o CLIENTE; si es VENDEDOR solo puede añadir CLIENTE
-const rolesDisponibles = computed(() => {
-  if (sesion.rol === 'ADMIN') {
-    return ['ADMIN', 'VENDEDOR', 'CLIENTE']
-  }
-  return ['CLIENTE']
-})
+// Los clientes no son usuarios: se registran en el módulo Clientes.
+const rolesDisponibles = ['ADMIN', 'VENDEDOR']
 
 const dialogoVisible = computed({
   get: () => props.mostrar,
@@ -57,7 +49,7 @@ const dialogoVisible = computed({
 function rellenarFormulario(datos: Usuario) {
   usuario.value = {
     ...datos,
-    rol: sesion.rol === 'ADMIN' ? datos.rol || 'CLIENTE' : 'CLIENTE',
+    rol: datos.rol === 'ADMIN' ? 'ADMIN' : 'VENDEDOR',
     nombreUsuario: datos.nombreUsuario ?? '',
     correo: datos.correo ?? '',
     nombre: datos.nombre || '',
@@ -74,7 +66,7 @@ function rellenarFormulario(datos: Usuario) {
 /** Dejo el formulario en blanco para dar de alta un usuario nuevo. */
 function limpiarFormulario() {
   usuario.value = {
-    rol: 'CLIENTE',
+    rol: 'VENDEDOR',
     nombreUsuario: '',
     correo: '',
     nombre: '',
@@ -100,17 +92,15 @@ watch(
       return
     }
 
-    // Al crear (por ejemplo cuando el vendedor añade un cliente) arranco con el
-    // formulario en blanco, incluido el NIT / CI, para que se escriban los
-    // datos desde cero y no quede nada del cliente que se editó antes.
+    // Al crear arranco con el formulario en blanco para no arrastrar los datos
+    // del usuario que se editó antes.
     if (!props.modoEdicion || !props.usuario?.id) {
       limpiarFormulario()
       return
     }
 
     // En edición relleno primero con la fila de la lista y después pido el
-    // usuario completo a la API, así los campos (nombre, apellidos, teléfono,
-    // NIT / CI, sucursal y estado) quedan siempre con los datos del cliente.
+    // usuario completo a la API, así los campos quedan siempre actualizados.
     rellenarFormulario(props.usuario)
     const id = props.usuario.id
     const solicitud = ++solicitudActual
@@ -126,15 +116,8 @@ watch(
 )
 
 // Armo el cuerpo solo con lo que el backend espera. La clave se manda nada más
-// si escribieron una nueva, y el rol lo fija el servidor según quién está logueado.
+// si escribieron una nueva.
 async function guardarCambios() {
-  // El CI / NIT se pide al dar de alta al cliente; en edición lo dejo
-  // opcional para poder corregir usuarios viejos que no lo tienen.
-  const esAltaDeCliente = !props.modoEdicion && usuario.value.rol === 'CLIENTE'
-  if (esAltaDeCliente && !usuario.value.documento?.trim()) {
-    notify.warn('Ingresa el NIT / CI del cliente')
-    return
-  }
   try {
     const cuerpo: Record<string, unknown> = {
       nombreUsuario: usuario.value.nombreUsuario,
@@ -146,18 +129,18 @@ async function guardarCambios() {
       // Si dejo el NIT / CI vacío mando undefined para no borrar el que ya
       // tenía el usuario en la base.
       documento: usuario.value.documento?.trim() || undefined,
-      rol: sesion.rol === 'ADMIN' ? usuario.value.rol : 'CLIENTE',
+      rol: usuario.value.rol,
       activo: Boolean(usuario.value.activo),
     }
     if (usuario.value.clave && usuario.value.clave.trim() !== '') {
       cuerpo.clave = usuario.value.clave
     }
-    // La sucursal se guarda tanto para vendedores como para clientes, así en la
-    // tabla de usuarios se puede filtrar por sucursal y encontrar a un cliente.
-    if (sesion.rol === 'ADMIN' && usuario.value.rol !== 'ADMIN') {
-      cuerpo.idAlmacen = usuario.value.idAlmacen ? Number(usuario.value.idAlmacen) : null
-    }
-    if (props.modoEdicion && sesion.rol === 'ADMIN') {
+    // Solo los vendedores tienen sucursal; un admin no queda atado a ninguna.
+    cuerpo.idAlmacen =
+      usuario.value.rol === 'VENDEDOR' && usuario.value.idAlmacen
+        ? Number(usuario.value.idAlmacen)
+        : null
+    if (props.modoEdicion) {
       await clienteApi.patch(`${RUTA_API}/${usuario.value.id}`, cuerpo)
     } else {
       await clienteApi.post(RUTA_API, cuerpo)
@@ -176,11 +159,9 @@ async function guardarCambios() {
   <Dialog
     v-model:visible="dialogoVisible"
     :header="
-      sesion.rol === 'ADMIN'
-        ? props.modoEdicion
-          ? 'Editar Usuario (Rol / Teléfono / Contraseña)'
-          : 'Crear Usuario (Cliente / Vendedor / Admin)'
-        : 'Añadir Nuevo Cliente'
+      props.modoEdicion
+        ? 'Editar Usuario (Rol / Teléfono / Contraseña)'
+        : 'Crear Usuario (Vendedor / Admin)'
     "
     class="dialog-lg"
     modal
@@ -193,18 +174,14 @@ async function guardarCambios() {
           <Select
             v-model="usuario.rol"
             :options="rolesDisponibles"
-            :disabled="sesion.rol !== 'ADMIN'"
             placeholder="Seleccione un rol"
             class="w-100"
           />
-          <small v-if="sesion.rol === 'VENDEDOR'" class="text-muted">
-            Como VENDEDOR solo puedes añadir nuevos usuarios con el rol CLIENTE.
-          </small>
         </div>
       </div>
 
       <!-- SUCURSAL -->
-      <div v-if="sesion.rol === 'ADMIN' && usuario.rol !== 'ADMIN'" class="campo-2">
+      <div v-if="usuario.rol !== 'ADMIN'" class="campo-2">
         <div class="d-flex flex-column gap-1">
           <label class="fw-semibold">Sucursal asignada</label>
 
@@ -213,22 +190,14 @@ async function guardarCambios() {
             :options="almacenes"
             optionLabel="nombre"
             optionValue="id"
-            :placeholder="
-              usuario.rol === 'VENDEDOR'
-                ? 'Seleccione la sucursal del vendedor'
-                : 'Seleccione la sucursal del cliente'
-            "
+            placeholder="Seleccione la sucursal del vendedor"
             showClear
             filter
             class="w-100"
           />
 
-          <small v-if="usuario.rol === 'VENDEDOR'" class="text-muted">
+          <small class="text-muted">
             El vendedor solo verá y registrará ventas de esta sucursal.
-          </small>
-
-          <small v-else class="text-muted">
-            Sirve para ubicar al cliente por sucursal en la lista de usuarios.
           </small>
         </div>
       </div>
@@ -288,12 +257,7 @@ async function guardarCambios() {
       <!-- CI / NIT -->
       <div class="campo-2">
         <div class="d-flex flex-column gap-1">
-          <label class="fw-semibold">
-            NIT / CI
-            <span v-if="!props.modoEdicion && usuario.rol === 'CLIENTE'" class="text-danger"
-              >*</span
-            >
-          </label>
+          <label class="fw-semibold">NIT / CI</label>
 
           <InputText
             v-model="usuario.documento"
@@ -305,7 +269,7 @@ async function guardarCambios() {
       </div>
 
       <!-- CONTRASEÑA -->
-      <div :class="sesion.rol === 'ADMIN' ? 'campo-2' : 'campo-1'">
+      <div class="campo-2">
         <div class="d-flex flex-column gap-1">
           <label class="fw-semibold">
             {{ props.modoEdicion ? 'Nueva Contraseña (opcional)' : 'Contraseña' }}
@@ -321,7 +285,7 @@ async function guardarCambios() {
       </div>
 
       <!-- ESTADO -->
-      <div v-if="sesion.rol === 'ADMIN'" class="campo-2 estado-usuario">
+      <div class="campo-2 estado-usuario">
         <div class="d-flex align-items-center gap-2 mt-2">
           <Checkbox v-model="usuario.activo" :binary="true" inputId="activoCheck" />
           <label for="activoCheck" class="fw-semibold mb-0"> Usuario Activo </label>

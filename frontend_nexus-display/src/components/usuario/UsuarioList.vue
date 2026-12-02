@@ -2,7 +2,6 @@
 import type { Usuario } from '@/models/usuario'
 import type { Almacen } from '@/models/almacen'
 import clienteApi from '@/plugins/axios'
-import { useSesionStore } from '@/stores'
 import { coincideBusqueda } from '@/helpers/busqueda'
 import { cargarRegistros } from '@/helpers/listas'
 import { mensajeDeError, notify } from '@/helpers/notificaciones'
@@ -11,7 +10,6 @@ import { computed, onMounted, ref, watch } from 'vue'
 import { usePaginacion } from '@/helpers/paginacion'
 import PaginacionTabla from '@/components/PaginacionTabla.vue'
 
-const sesion = useSesionStore()
 const RUTA_API = 'usuarios'
 const usuarios = ref<Usuario[]>([])
 const usuarioDelete = ref<Usuario | null>(null)
@@ -24,12 +22,11 @@ const filtroSucursal = ref<number | null>(null)
 const almacenes = ref<Almacen[]>([])
 const emit = defineEmits(['edit'])
 
-const columnas = computed(() => (sesion.rol === 'ADMIN' ? 9 : 8))
+const columnas = 9
 
 const opcionesFiltroRol = [
   { label: 'ADMIN', value: 'ADMIN' },
   { label: 'VENDEDOR', value: 'VENDEDOR' },
-  { label: 'CLIENTE', value: 'CLIENTE' },
 ]
 
 const usuariosFiltrados = computed(() =>
@@ -41,7 +38,7 @@ const usuariosFiltrados = computed(() =>
   ),
 )
 
-// La lista de clientes puede ser larga, así que la pagino: 15 filas por página
+// La lista de usuarios puede ser larga, así que la pagino: 15 filas por página
 // y los números de página de 10 en 10. El composable hace la cuenta del rango
 // que estoy mostrando para el texto "Mostrando X–Y de Z".
 const { paginaActual, totalPaginas, filasPagina, inicioRango, finRango, paginasBloque, irAPagina, irABloque } =
@@ -56,8 +53,7 @@ async function obtenerLista() {
 }
 
 async function cargarAlmacenes() {
-  // La lista de sucursales la usan los dos roles: el admin para el filtro y la
-  // columna de Sucursal, y el vendedor para filtrar a sus clientes.
+  // Sucursales para el filtro y la columna de Sucursal.
   try {
     const { data } = await clienteApi.get('almacenes')
     almacenes.value = Array.isArray(data) ? data : []
@@ -111,7 +107,7 @@ defineExpose({ obtenerLista })
         <InputText v-model="busqueda" type="text" placeholder="Buscar por nombre, usuario, correo o teléfono..."
           class="w-100" />
       </div>
-      <div v-if="sesion.rol === 'ADMIN'" class="col-12 col-md-3">
+      <div class="col-12 col-md-3">
         <Select v-model="filtroRol" :options="opcionesFiltroRol" optionLabel="label" optionValue="value"
           placeholder="Filtrar por Rol" showClear class="w-100" />
       </div>
@@ -133,7 +129,7 @@ defineExpose({ obtenerLista })
             <th>Rol</th>
             <th>Sucursal</th>
             <th>Estado</th>
-            <th v-if="sesion.rol === 'ADMIN'">Acciones</th>
+            <th>Acciones</th>
           </tr>
         </thead>
         <tbody>
@@ -147,7 +143,6 @@ defineExpose({ obtenerLista })
               <span class="badge px-3 py-2" :class="{
                 'bg-primary text-white': u.rol === 'ADMIN',
                 'bg-success text-white': u.rol === 'VENDEDOR',
-                'bg-secondary text-white': u.rol === 'CLIENTE',
               }">
                 {{ u.rol }}
               </span>
@@ -163,7 +158,7 @@ defineExpose({ obtenerLista })
                 {{ u.activo ? 'Activo' : 'Inactivo' }}
               </span>
             </td>
-            <td v-if="sesion.rol === 'ADMIN'">
+            <td>
               <Button label="Editar" text @click="emitirEdicion(u)" />
               <Button label="Eliminar" text severity="danger" @click="mostrarEliminarConfirm(u)" />
             </td>
@@ -177,7 +172,7 @@ defineExpose({ obtenerLista })
 
     <PaginacionTabla :pagina-actual="paginaActual" :total-paginas="totalPaginas"
       :inicio-rango="inicioRango" :fin-rango="finRango" :total-registros="usuariosFiltrados.length"
-      :paginas-bloque="paginasBloque" etiqueta="usuarios" aria-label="Paginación de clientes"
+      :paginas-bloque="paginasBloque" etiqueta="usuarios" aria-label="Paginación de usuarios"
       @ir-a-pagina="irAPagina" @ir-a-bloque="irABloque" />
 
     <Dialog v-model:visible="mostrarConfirmDialog" header="Confirmar Eliminación" :style="{ width: '25rem' }">

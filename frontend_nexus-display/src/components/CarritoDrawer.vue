@@ -247,11 +247,17 @@ async function confirmar() {
 
   carrito.cargando = true
   try {
+    // Un CLIENTE compra siempre con su propia ficha: /clientes/mios la resuelve
+    // y el backend además la impone, aunque llegue otro idCliente.
+    let idCliente: number | null = null
+    if (sesion.esCliente) {
+      const { data } = await clienteApi.get<{ id: number }>('clientes/mios')
+      idCliente = data?.id ?? null
+    }
+
     await clienteApi.post('ventas', {
-      idUsuario: Number(sesion.userId || 1),
+      idCliente,
       idAlmacen: Number(carrito.idAlmacen),
-      nombreCliente: carrito.nombreCliente.trim(),
-      documentoCliente: carrito.documentoCliente.trim() || '0',
       tipoPago: carrito.tipoPago,
       detalles: carrito.articulos.map((articulo) => ({
         idPantalla: Number(articulo.pantalla.id),

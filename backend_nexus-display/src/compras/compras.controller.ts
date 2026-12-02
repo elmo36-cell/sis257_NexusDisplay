@@ -8,6 +8,7 @@ import {
   Delete,
   UseGuards,
   ParseIntPipe,
+  Req,
 } from '@nestjs/common';
 import { ComprasService } from './compras.service';
 import { CreateCompraDto } from './dto/create-compra.dto';
@@ -27,8 +28,12 @@ export class ComprasController {
 
   @Roles(RolNombre.ADMIN)
   @Post()
-  crear(@Body() datosCompra: CreateCompraDto) {
-    return this.comprasService.crear(datosCompra);
+  crear(@Body() datosCompra: CreateCompraDto, @Req() req: any) {
+    // El usuario que registra la compra sale del token, no del body.
+    return this.comprasService.crear({
+      ...datosCompra,
+      idUsuario: Number(req.user.id),
+    });
   }
 
   @Roles(RolNombre.ADMIN)

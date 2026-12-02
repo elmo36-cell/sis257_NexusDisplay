@@ -30,7 +30,7 @@ export class UsuariosService implements OnModuleInit {
 
   /**
    * Al arrancar la API me aseguro de que existan los usuarios de prueba
-   * (admin, vendedor y cliente). Si ya existen no los piso: solo les completo
+   * (admin y vendedor). Si ya existen no los piso: solo les completo
    * los datos que estén vacíos, así no se pierden las claves ya cambiadas.
    */
 async onModuleInit() {
@@ -55,18 +55,6 @@ async onModuleInit() {
       telefono: '70033344',
       clave: process.env.DEFAULT_PASSWORD || '123456',
       rol: RolNombre.VENDEDOR,
-      activo: true,
-    },
-    {
-      nombreUsuario: 'cliente',
-      nombre: 'Diego',
-      primerApellido: 'Ramírez',
-      segundoApellido: 'Soto',
-      correo: 'cliente@nexusdisplay.com',
-      telefono: '70055566',
-      documento: 'CLIENTE-01',
-      clave: process.env.DEFAULT_PASSWORD || '123456',
-      rol: RolNombre.CLIENTE,
       activo: true,
     },
   ];
@@ -120,74 +108,31 @@ async onModuleInit() {
         existente = await this.repositorioUsuarios.save(existente);
       }
     }
-
-    // Sincronizar el usuario de prueba CLIENTE
-    if (item.rol === RolNombre.CLIENTE) {
-      const clienteVinculado = await this.repositorioClientes.findOne({
-        where: {
-          usuario: { id: existente.id },
-        },
-        withDeleted: true,
-      });
-
-      if (!clienteVinculado) {
-        const clientePorCi = await this.repositorioClientes.findOne({
-          where: { ci: item.documento },
-          withDeleted: true,
-        });
-
-        if (!clientePorCi) {
-          const nombreCompleto = [
-            item.nombre,
-            item.primerApellido,
-            item.segundoApellido,
-          ]
-            .filter((nombre) => nombre.trim() !== '')
-            .join(' ');
-
-          const nuevoCliente = this.repositorioClientes.create({
-            nombre: nombreCompleto,
-            ci: item.documento,
-            telefono: item.telefono,
-            direccion: null,
-            usuario: existente,
-          });
-
-          await this.repositorioClientes.save(nuevoCliente);
-        }
-      }
-    }
   }
 }
 
   /**
-   * Crear usuario desde el panel.
-   * - Un cliente no puede crear usuarios.
-   * - Un vendedor solo puede dar de alta clientes.
-   * - El admin puede crear cualquier rol.
-   * El rol final lo decido acá en el backend, no uso el que venga del
-   * formulario, y también reviso que no se repita el usuario ni el correo.
+   * Crear usuario interno desde el panel del administrador.
+   * Los clientes se gestionan en /clientes, así que acá solo se aceptan
+   * ADMIN y VENDEDOR. También reviso que no se repita el usuario ni el correo.
    */
   async crear(
     datosUsuario: CreateUsuarioDto,
     rolCreador?: RolNombre,
-    idAlmacenCreador?: number | null,
   ): Promise<Usuario> {
-    if (rolCreador === RolNombre.CLIENTE) {
+    // Solo el admin gestiona cuentas internas; los clientes se dan de alta en
+    // su propio módulo (/clientes), no como usuarios.
+    if (rolCreador !== RolNombre.ADMIN) {
       throw new ForbiddenException(
-        'Los clientes no tienen permiso para registrar usuarios.',
+        'Solo el administrador puede crear cuentas de usuario. Los clientes se registran desde el módulo Clientes.',
       );
     }
 
-    const rolSolicitado = datosUsuario.rol || RolNombre.CLIENTE;
+    const rolSolicitado = datosUsuario.rol || RolNombre.VENDEDOR;
 
-    // El vendedor solamente puede registrar clientes
-    if (
-      rolCreador === RolNombre.VENDEDOR &&
-      rolSolicitado !== RolNombre.CLIENTE
-    ) {
+    if (rolSolicitado === RolNombre.CLIENTE) {
       throw new ForbiddenException(
-        'Como VENDEDOR solo tienes permiso para añadir nuevos clientes.',
+        'Los clientes se registran desde el módulo Clientes, no como usuarios.',
       );
     }
 
@@ -205,66 +150,14 @@ async onModuleInit() {
     const usuario = new Usuario();
     Object.assign(usuario, datosUsuario);
 
-    usuario.rol =
-      rolCreador === RolNombre.ADMIN ? rolSolicitado : RolNombre.CLIENTE;
-
+    usuario.rol = rolSolicitado;
     usuario.idRol = ID_ROL_POR_NOMBRE[usuario.rol];
 
-    // Si lo registra un vendedor, asignamos su almacén
-    if (rolCreador === RolNombre.VENDEDOR) {
-      usuario.idAlmacen = idAlmacenCreador ?? null;
-    }
+    const guardado = await this.repositorioUsuarios.save(usuario);
+    const respuesta: Partial<Usuario> = { ...guardado };
+    delete respuesta.clave;
 
-    return this.dataSource.transaction(async (manager) => {
-      const repositorioUsuarios = manager.getRepository(Usuario);
-      const repositorioClientes = manager.getRepository(Cliente);
-
-      const guardado = await repositorioUsuarios.save(usuario);
-
-      // Solo generamos un registro en clientes si el rol es CLIENTE
-      if (guardado.rol === RolNombre.CLIENTE) {
-        if (!guardado.documento) {
-          throw new ConflictException(
-            'El documento es obligatorio para registrar un cliente.',
-          );
-        }
-
-        const clienteExistente = await repositorioClientes.findOne({
-          where: { ci: guardado.documento },
-        });
-
-        if (clienteExistente) {
-          throw new ConflictException(
-            'Ya existe un cliente registrado con ese documento.',
-          );
-        }
-
-        const nombreCompleto = [
-          guardado.nombre,
-          guardado.primerApellido,
-          guardado.segundoApellido,
-        ]
-          .filter(
-            (nombre) => typeof nombre === 'string' && nombre.trim() !== '',
-          )
-          .join(' ');
-
-        const cliente = repositorioClientes.create({
-          nombre: nombreCompleto,
-          ci: guardado.documento,
-          telefono: guardado.telefono ?? null,
-          direccion: null,
-          usuario: guardado,
-        });
-
-        await repositorioClientes.save(cliente);
-      }
-
-      const respuesta: Partial<Usuario> = { ...guardado };
-      delete respuesta.clave;
-
-      return respuesta as Usuario;
-    });
+    return respuesta as Usuario;
   }
 
   /**
@@ -342,14 +235,9 @@ async onModuleInit() {
       return usuarioGuardado;
     });
   }
-  async listar(rolSolicitante?: RolNombre): Promise<Usuario[]> {
-    // El VENDEDOR solo ve la lista de CLIENTES; el ADMIN ve todos
-    if (rolSolicitante === RolNombre.VENDEDOR) {
-      return this.repositorioUsuarios.find({
-        where: { rol: RolNombre.CLIENTE },
-        order: { id: 'ASC' },
-      });
-    }
+  async listar(): Promise<Usuario[]> {
+    // La lista de cuentas es solo para el panel del administrador; los clientes
+    // se consultan desde /clientes.
     return this.repositorioUsuarios.find({ order: { id: 'ASC' } });
   }
 

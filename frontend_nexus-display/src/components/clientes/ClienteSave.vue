@@ -108,13 +108,12 @@ async function guardar() {
 <template>
   <Dialog
     v-model:visible="dialogoVisible"
-    modal   class="dialog-md"
+    modal
+    class="dialog-md"
     :header="modoEdicion ? 'Editar cliente' : 'Registrar cliente'"
-    :style="{ width: '500px' }"
-    :breakpoints="{ '640px': '95vw' }"
   >
     <form @submit.prevent="guardar" class="formulario-cliente">
-      <div class="campo">
+      <div class="campo campo--full">
         <label for="nombre">Nombre completo *</label>
 
         <InputText
@@ -149,7 +148,7 @@ async function guardar() {
         />
       </div>
 
-      <div class="campo">
+      <div class="campo campo--full">
         <label for="direccion">Dirección</label>
 
         <InputText
@@ -180,10 +179,15 @@ async function guardar() {
 </template>
 
 <style scoped>
-.formulario-Cliente {
-  display: flex;
-  flex-direction: column;
-  gap: 18px;
+/* Dos columnas para aprovechar el ancho del diálogo y no scrollear. */
+.formulario-cliente {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px 16px;
+}
+
+.campo--full {
+  grid-column: 1 / -1;
 }
 
 .campo {
@@ -202,6 +206,7 @@ async function guardar() {
 }
 
 .acciones-formulario {
+  grid-column: 1 / -1;
   display: flex;
   justify-content: flex-end;
   gap: 10px;

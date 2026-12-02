@@ -40,11 +40,14 @@ export class VentasController {
         ? Number(req.user.idAlmacen)
         : datosVenta.idAlmacen;
 
-    return this.ventasService.crear({
-      ...datosVenta,
-      idUsuario: idUsuarioFinal,
-      idAlmacen: idAlmacenFinal,
-    });
+    return this.ventasService.crear(
+      {
+        ...datosVenta,
+        idUsuario: idUsuarioFinal,
+        idAlmacen: idAlmacenFinal,
+      },
+      req.user,
+    );
   }
 
   // Listar ventas según el rol del usuario.

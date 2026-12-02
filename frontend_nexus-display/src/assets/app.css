@@ -2626,3 +2626,45 @@ table.w-full tbody tr:hover td {
   background-color: #f1f5f9;
   border: 1px solid #e2e8f0;
 }
+
+/* --------------------------------------------------------------------------
+   Densidad de las pantallas de administración
+   Menos padding y filas más bajas para aprovechar el ancho y evitar scroll.
+   -------------------------------------------------------------------------- */
+
+.container.p-4 {
+  padding: 0.9rem 0.75rem !important;
+}
+
+.page-shell {
+  padding: 1.25rem 0 2rem;
+}
+
+.page-header {
+  margin-bottom: 0.9rem;
+}
+
+.page-title {
+  font-size: 1.4rem;
+}
+
+.filter-bar {
+  padding: 0.65rem 0.85rem;
+  margin-bottom: 0.85rem;
+}
+
+.nexus-table thead th,
+.table > thead > tr > th,
+table.w-full thead th {
+  padding: 0.6rem 0.7rem;
+}
+
+.nexus-table tbody td,
+.table > tbody > tr > td,
+table.w-full tbody td {
+  padding: 0.52rem 0.7rem;
+}
+
+.p-dialog .p-dialog-content {
+  padding: 0.35rem 1.2rem 0.9rem;
+}

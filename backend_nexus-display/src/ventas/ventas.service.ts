@@ -60,7 +60,10 @@ export class VentasService {
   }
 
   // Registrar una venta y descontar el inventario.
-  async crear(datosVenta: CreateVentaDto): Promise<Venta> {
+  async crear(
+    datosVenta: CreateVentaDto,
+    usuario?: UsuarioAutenticado,
+  ): Promise<Venta> {
     if (!datosVenta.detalles || datosVenta.detalles.length === 0) {
       throw new BadRequestException(
         'La venta debe contener al menos una pantalla en el detalle',
@@ -89,18 +92,37 @@ export class VentasService {
         );
       }
 
-      // 2. Verificar cliente, si se proporcionó.
+      // 2. Resolver el cliente. Un CLIENTE nunca elige la ficha: la venta se
+      // vincula siempre a la suya, aunque mande otro idCliente en el body.
+      let idCliente = datosVenta.idCliente ?? null;
+
+      if (usuario?.rol === 'CLIENTE') {
+        if (!usuario.id) {
+          throw new BadRequestException(
+            'No se pudo identificar al cliente que registra la venta',
+          );
+        }
+
+        const clientePropio = await ejecutor.manager.findOne(Cliente, {
+          where: { usuario: { id: Number(usuario.id) } },
+        });
+
+        if (!clientePropio) {
+          throw new NotFoundException('Esta cuenta no tiene un cliente vinculado');
+        }
+
+        idCliente = clientePropio.id;
+      }
+
       let cliente: Cliente | null = null;
 
-      if (datosVenta.idCliente != null) {
+      if (idCliente != null) {
         cliente = await ejecutor.manager.findOne(Cliente, {
-          where: { id: datosVenta.idCliente },
+          where: { id: idCliente },
         });
 
         if (!cliente) {
-          throw new NotFoundException(
-            `El cliente con ID ${datosVenta.idCliente} no existe`,
-          );
+          throw new NotFoundException(`El cliente con ID ${idCliente} no existe`);
         }
       }
 

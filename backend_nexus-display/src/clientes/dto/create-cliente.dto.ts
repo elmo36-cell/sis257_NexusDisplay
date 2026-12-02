@@ -1,12 +1,5 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import {
-  IsString,
-  IsNotEmpty,
-  IsOptional,
-  MaxLength,
-  IsInt,
-  Min,
-} from 'class-validator';
+import { IsString, IsNotEmpty, IsOptional, MaxLength } from 'class-validator';
 
 export class CreateClienteDto {
   @ApiProperty({
@@ -49,13 +42,4 @@ export class CreateClienteDto {
   @MaxLength(200)
   direccion?: string;
 
-  @ApiPropertyOptional({
-    description: 'Identificador del usuario vinculado al cliente',
-    example: 1,
-    nullable: true,
-  })
-  @IsOptional()
-  @IsInt()
-  @Min(1)
-  idUsuario?: number | null;
 }

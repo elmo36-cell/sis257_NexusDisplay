@@ -9,19 +9,18 @@ import { Repository } from 'typeorm';
 import { Cliente } from './entities/cliente.entity';
 import { CreateClienteDto } from './dto/create-cliente.dto';
 import { UpdateClienteDto } from './dto/update-cliente.dto';
-import { Usuario } from '../usuarios/entities/usuario.entity';
 
 @Injectable()
 export class ClientesService {
   constructor(
     @InjectRepository(Cliente)
     private readonly clienteRepository: Repository<Cliente>,
-
-    @InjectRepository(Usuario)
-    private readonly usuarioRepository: Repository<Usuario>,
   ) {}
 
-  async create(createClienteDto: CreateClienteDto) {
+  async create(
+    createClienteDto: CreateClienteDto,
+    idAlmacen: number | null = null,
+  ) {
     const existente = await this.clienteRepository.findOne({
       where: { ci: createClienteDto.ci },
     });
@@ -30,34 +29,9 @@ export class ClientesService {
       throw new ConflictException('El documento ya está registrado');
     }
 
-    let usuario: Usuario | null = null;
-
-    if (createClienteDto.idUsuario != null) {
-      usuario = await this.usuarioRepository.findOne({
-        where: { id: createClienteDto.idUsuario },
-      });
-
-      if (!usuario) {
-        throw new NotFoundException('El usuario vinculado no existe');
-      }
-
-      const clienteVinculado = await this.clienteRepository.findOne({
-        where: { usuario: { id: usuario.id } },
-      });
-
-      if (clienteVinculado) {
-        throw new ConflictException(
-          'Este usuario ya está vinculado a otro cliente',
-        );
-      }
-    }
-
-    const datosCliente = { ...createClienteDto };
-    delete datosCliente.idUsuario;
-
     const cliente = this.clienteRepository.create({
-      ...datosCliente,
-      usuario,
+      ...createClienteDto,
+      idAlmacen,
     });
 
     return await this.clienteRepository.save(cliente);
@@ -68,6 +42,25 @@ export class ClientesService {
       relations: { usuario: true },
       order: { id: 'DESC' },
     });
+  }
+
+  /**
+   * Devuelvo solo el cliente vinculado a la cuenta autenticada. Lo usa el POS
+   * cuando entra un usuario CLIENTE: necesita sus datos para la venta, pero no
+   * debe ver la cartera completa.
+   */
+  async buscarPorUsuario(idUsuario: number) {
+    const cliente = await this.clienteRepository.findOne({
+      where: { usuario: { id: idUsuario } },
+    });
+
+    if (!cliente) {
+      throw new NotFoundException(
+        'Esta cuenta no tiene un cliente vinculado',
+      );
+    }
+
+    return cliente;
   }
 
   async findOne(id: number) {
@@ -96,36 +89,7 @@ export class ClientesService {
       }
     }
 
-    if (updateClienteDto.idUsuario !== undefined) {
-      if (updateClienteDto.idUsuario === null) {
-        cliente.usuario = null;
-      } else {
-        const usuario = await this.usuarioRepository.findOne({
-          where: { id: updateClienteDto.idUsuario },
-        });
-
-        if (!usuario) {
-          throw new NotFoundException('El usuario vinculado no existe');
-        }
-
-        const clienteVinculado = await this.clienteRepository.findOne({
-          where: { usuario: { id: usuario.id } },
-        });
-
-        if (clienteVinculado && clienteVinculado.id !== id) {
-          throw new ConflictException(
-            'Este usuario ya está vinculado a otro cliente',
-          );
-        }
-
-        cliente.usuario = usuario;
-      }
-    }
-
-    const datosCliente = { ...updateClienteDto };
-    delete datosCliente.idUsuario;
-
-    Object.assign(cliente, datosCliente);
+    Object.assign(cliente, updateClienteDto);
 
     return await this.clienteRepository.save(cliente);
   }

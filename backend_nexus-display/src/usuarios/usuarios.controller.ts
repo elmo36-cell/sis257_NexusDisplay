@@ -22,25 +22,21 @@ export class UsuariosController {
   }
 
   @ApiBearerAuth()
-  @Roles(RolNombre.ADMIN, RolNombre.VENDEDOR)
+  @Roles(RolNombre.ADMIN)
   @Post()
   crear(@Body() datosUsuario: CreateUsuarioDto, @Req() req: any) {
-    return this.usuariosService.crear(
-      datosUsuario,
-      req.user?.rol,
-      req.user?.idAlmacen ?? null,
-    );
+    return this.usuariosService.crear(datosUsuario, req.user?.rol);
   }
 
   @ApiBearerAuth()
-  @Roles(RolNombre.ADMIN, RolNombre.VENDEDOR)
+  @Roles(RolNombre.ADMIN)
   @Get()
-  listar(@Req() req: any) {
-    return this.usuariosService.listar(req.user?.rol);
+  listar() {
+    return this.usuariosService.listar();
   }
 
   @ApiBearerAuth()
-  @Roles(RolNombre.ADMIN, RolNombre.VENDEDOR)
+  @Roles(RolNombre.ADMIN)
   @Get(':id')
   obtenerPorId(@Param('id', ParseIntPipe) id: number) {
     return this.usuariosService.obtenerPorId(id);

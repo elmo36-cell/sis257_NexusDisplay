@@ -65,7 +65,7 @@ function imprimir() {
 </script>
 
 <template>
-  <Dialog v-model:visible="abierto" header="Factura de compra" :style="{ width: '30rem' }" modal>
+  <Dialog v-model:visible="abierto" header="Factura de compra" :style="{ width: '70rem', height: '50rem' }" modal>
     <div v-if="compra" class="factura-print-area">
       <div class="factura-encabezado">
         <div>

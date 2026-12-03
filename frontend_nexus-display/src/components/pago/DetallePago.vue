@@ -57,12 +57,23 @@ defineExpose({ cambio, reiniciar })
   <!-- Efectivo: anoto lo que entrega el cliente y muestro el vuelto -->
   <div v-if="tipoPago === 'EFECTIVO'" class="payment-panel">
     <label class="payment-panel__label" :for="idRecibido">Efectivo recibido (Bs.)</label>
-    <input :id="idRecibido" v-model.number="recibido" type="number" min="0" step="0.5"
-      class="form-control form-control-sm" placeholder="0.00" />
+    <input
+      :id="idRecibido"
+      v-model.number="recibido"
+      type="number"
+      min="0"
+      step="0.5"
+      class="form-control form-control-sm"
+      placeholder="0.00"
+    />
 
     <div class="payment-account mt-2">
-      <div><span>Total a pagar</span><strong>{{ formatearMoneda(total) }}</strong></div>
-      <div><span>Recibido</span><strong>{{ formatearMoneda(recibido ?? 0) }}</strong></div>
+      <div>
+        <span>Total a pagar</span><strong>{{ formatearMoneda(total) }}</strong>
+      </div>
+      <div>
+        <span>Recibido</span><strong>{{ formatearMoneda(recibido ?? 0) }}</strong>
+      </div>
       <div :class="faltante > 0 ? 'text-danger' : 'text-success'">
         <span>{{ faltante > 0 ? 'Falta' : 'Cambio' }}</span>
         <strong>{{ formatearMoneda(faltante > 0 ? faltante : cambio) }}</strong>
@@ -77,21 +88,29 @@ defineExpose({ cambio, reiniciar })
   <!-- Transferencia: opciones de cuenta del negocio -->
   <div v-else-if="tipoPago === 'TRANSFERENCIA BANCARIA'" class="payment-panel">
     <div v-if="transferenciaSeleccionada" class="payment-account">
-      <div><span>Cuenta</span><strong>{{ transferenciaSeleccionada.cuenta }}</strong></div>
-      <div><span>Titular</span><strong>{{ transferenciaSeleccionada.titular }}</strong></div>
-      <div><span>Importe</span><strong>{{ formatearMoneda(total) }}</strong></div>
+      <div>
+        <span>Cuenta</span><strong>{{ transferenciaSeleccionada.cuenta }}</strong>
+      </div>
+      <div>
+        <span>Titular</span><strong>{{ transferenciaSeleccionada.titular }}</strong>
+      </div>
+      <div>
+        <span>Importe</span><strong>{{ formatearMoneda(total) }}</strong>
+      </div>
     </div>
 
-    <p class="payment-note">
-      Pide el comprobante y verifica el depósito antes de guardar.
-    </p>
+    <p class="payment-note">Pide el comprobante y verifica el depósito antes de guardar.</p>
   </div>
 
   <!-- QR / Yape: muestro el código en un recuadro para escanearlo -->
   <div v-else-if="tipoPago === 'QR / YAPE'" class="payment-panel">
     <div v-if="!qrConfirmado" class="qr-box">
       <div class="qr-demo" aria-hidden="true">
-        <span v-for="(activa, indice) in qrCeldas" :key="indice" :class="{ 'is-on': activa }"></span>
+        <span
+          v-for="(activa, indice) in qrCeldas"
+          :key="indice"
+          :class="{ 'is-on': activa }"
+        ></span>
       </div>
       <div class="qr-box__info">
         <strong>{{ QR_PAGO.etiqueta }}</strong>

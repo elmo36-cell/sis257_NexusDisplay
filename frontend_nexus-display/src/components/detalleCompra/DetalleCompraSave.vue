@@ -72,18 +72,34 @@ async function guardarCambios() {
 </script>
 
 <template>
-  <Dialog v-model:visible="dialogoVisible"
-    :header="props.modoEdicion ? 'Editar Detalle de Compra' : 'Crear Detalle de Compra'" style="width: 25rem" modal>
+  <Dialog
+    v-model:visible="dialogoVisible"
+    class="dialog-md"
+    :header="props.modoEdicion ? 'Editar Detalle de Compra' : 'Crear Detalle de Compra'"
+    modal
+  >
     <div class="flex flex-column gap-3">
       <div>
         <label class="font-semibold block mb-1">Compra</label>
-        <Select v-model="detalleCompra.idCompra" :options="compras" optionLabel="id" optionValue="id"
-          placeholder="Seleccione ID de Compra" class="w-full" />
+        <Select
+          v-model="detalleCompra.idCompra"
+          :options="compras"
+          optionLabel="id"
+          optionValue="id"
+          placeholder="Seleccione ID de Compra"
+          class="w-full"
+        />
       </div>
       <div>
         <label class="font-semibold block mb-1">Pantalla</label>
-        <Select v-model="detalleCompra.idPantalla" :options="pantallas" optionLabel="nombre" optionValue="id"
-          placeholder="Seleccione una pantalla" class="w-full" />
+        <Select
+          v-model="detalleCompra.idPantalla"
+          :options="pantallas"
+          optionLabel="nombre"
+          optionValue="id"
+          placeholder="Seleccione una pantalla"
+          class="w-full"
+        />
       </div>
       <div>
         <label class="font-semibold block mb-1">Cantidad</label>
@@ -91,10 +107,21 @@ async function guardarCambios() {
       </div>
       <div>
         <label class="font-semibold block mb-1">Costo Unitario (Bs.)</label>
-        <InputNumber v-model="detalleCompra.costoUnitario" mode="decimal" :minFractionDigits="2" class="w-full" />
+        <InputNumber
+          v-model="detalleCompra.costoUnitario"
+          mode="decimal"
+          :minFractionDigits="2"
+          class="w-full"
+        />
       </div>
       <div class="flex justify-end gap-2">
-        <Button type="button" label="Cancelar" icon="pi pi-times" severity="secondary" @click="dialogoVisible = false" />
+        <Button
+          type="button"
+          label="Cancelar"
+          icon="pi pi-times"
+          severity="secondary"
+          @click="dialogoVisible = false"
+        />
         <Button type="button" label="Guardar" icon="pi pi-save" @click="guardarCambios" />
       </div>
     </div>

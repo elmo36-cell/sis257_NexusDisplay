@@ -1,6 +1,7 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { ClientesController } from './clientes.controller';
 import { ClientesService } from './clientes.service';
+import { createServiceMock } from '../common/testing/mocks';
 
 describe('ClientesController', () => {
   let controller: ClientesController;
@@ -8,13 +9,13 @@ describe('ClientesController', () => {
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
       controllers: [ClientesController],
-      providers: [ClientesService],
+      providers: [{ provide: ClientesService, useValue: createServiceMock() }],
     }).compile();
 
     controller = module.get<ClientesController>(ClientesController);
   });
 
-  it('should be defined', () => {
+  it('debe estar definido', () => {
     expect(controller).toBeDefined();
   });
 });

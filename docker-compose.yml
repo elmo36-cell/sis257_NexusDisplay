@@ -1,0 +1,66 @@
+services:
+  db-nexusdisplay:
+    image: postgres:16-alpine
+    container_name: db-nexusdisplay
+    restart: always
+    environment:
+      POSTGRES_DB: ${DB_NAME:-sis257_nexusdisplay}
+      POSTGRES_USER: ${DB_USERNAME:-usr_nexusdisplay}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-123456}
+    volumes:
+      - datos_db:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+    ports:
+      - "5434:5432"   # 5434 en la pc -> 5432 en la base
+    networks:
+      - net-nexusdisplay
+
+  backend-nexusdisplay:
+    image: be-nexusdisplay
+    container_name: api-nexusdisplay
+    restart: unless-stopped
+    build:
+      context: ./backend_nexus-display
+    environment:
+      PORT: 3000
+      DB_HOST: db-nexusdisplay
+      DB_PORT: 5432
+      DB_USERNAME: ${DB_USERNAME:-usr_nexusdisplay}
+      DB_PASSWORD: ${DB_PASSWORD:-123456}
+      DB_NAME: ${DB_NAME:-sis257_nexusdisplay}
+      JWT_TOKEN: ${JWT_TOKEN:-cambia-esta-clave-antes-de-usarla}
+      JWT_TOKEN_EXPIRATION: ${JWT_TOKEN_EXPIRATION:-8h}
+      DEFAULT_PASSWORD: ${DEFAULT_PASSWORD:-123456}
+    depends_on:
+      db-nexusdisplay:
+        condition: service_healthy
+    ports:
+      - "3000:3000"
+    networks:
+      - net-nexusdisplay
+
+  frontend-nexusdisplay:
+    image: fe-nexusdisplay
+    container_name: app-nexusdisplay
+    restart: unless-stopped
+    build:
+      context: ./frontend_nexus-display
+      dockerfile: Dockerfile
+    depends_on:
+      - backend-nexusdisplay
+    ports:
+      - "85:85"   
+    networks:
+      - net-nexusdisplay
+
+volumes:
+  datos_db:
+
+networks:
+  net-nexusdisplay:
+    name: net-nexusdisplay
+    driver: bridge

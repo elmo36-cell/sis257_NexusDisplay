@@ -14,9 +14,11 @@ describe('AppController', () => {
     appController = app.get<AppController>(AppController);
   });
 
-  describe('root', () => {
-    it('should return "Hello World!"', () => {
-      expect(appController.obtenerMensajeBienvenida()).toBe('Hello World!');
+  describe('raíz', () => {
+    it('debe devolver el mensaje de bienvenida de la API', () => {
+      expect(appController.obtenerMensajeBienvenida()).toBe(
+        'API Rest Nexus Display - SIS257 funcionando correctamente',
+      );
     });
   });
 });

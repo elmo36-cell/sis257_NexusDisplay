@@ -64,7 +64,9 @@ export class Usuario {
   @BeforeInsert()
   @BeforeUpdate()
   asegurarIdRol() {
-    if (!this.idRol && this.rol) {
+    /*Mantengo id_rol y rol alineados: si cambian el rol de un usuario, el
+     id_rol se actualiza con él en vez de quedar con el valor anterior*/
+    if (this.rol) {
       this.idRol = ID_ROL_POR_NOMBRE[this.rol];
     }
   }

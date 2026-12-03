@@ -7,7 +7,6 @@ import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { RolesGuard } from '../auth/guards/roles.guard';
 import { RolNombre } from '../usuarios/enums/rol-nombre.enum';
 import { Roles } from '../auth/decorators/roles.decorator';
-import { AuthPublic } from '../auth/decorators/auth-public.decorator';
 
 @ApiTags('inventario-almacen')
 @UseGuards(JwtAuthGuard, RolesGuard)
@@ -31,7 +30,8 @@ export class InventarioAlmacenController {
     return this.inventarioAlmacenService.listar(req.user);
   }
 
-  @AuthPublic()
+  @ApiBearerAuth()
+  @Roles(RolNombre.ADMIN, RolNombre.VENDEDOR)
   @Get(':id')
   obtenerPorId(@Param('id', ParseIntPipe) id: number) {
     return this.inventarioAlmacenService.obtenerPorId(id);

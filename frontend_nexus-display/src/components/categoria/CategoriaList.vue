@@ -6,7 +6,9 @@ import { cargarRegistros } from '@/helpers/listas'
 import { mensajeDeError, notify } from '@/helpers/notificaciones'
 import { Button, Dialog, InputGroup, InputGroupAddon, InputText } from 'primevue'
 import { computed, onMounted, ref } from 'vue'
+import { useSesionStore } from '@/stores'
 
+const sesion = useSesionStore()
 const RUTA_API = 'categorias'
 const categorias = ref<Categoria[]>([])
 const categoriaDelete = ref<Categoria | null>(null)
@@ -64,7 +66,7 @@ defineExpose({ obtenerLista })
             <th class="d-none d-sm-table-cell">Nro.</th>
             <th>Nombre</th>
             <th class="d-none d-md-table-cell">Descripción</th>
-            <th>Acciones</th>
+            <th v-if="sesion.esAdmin">Acciones</th>
           </tr>
         </thead>
         <tbody>
@@ -72,7 +74,7 @@ defineExpose({ obtenerLista })
             <td class="d-none d-sm-table-cell">{{ indice + 1 }}</td>
             <td class="font-semibold">{{ categoria.nombre }}</td>
             <td class="d-none d-md-table-cell">{{ categoria.descripcion }}</td>
-            <td>
+            <td v-if="sesion.esAdmin">
               <Button icon="pi pi-pencil" aria-label="Editar" text @click="emitirEdicion(categoria)" />
               <Button icon="pi pi-trash" aria-label="Eliminar" text severity="danger"
                 @click="mostrarEliminarConfirm(categoria)" />

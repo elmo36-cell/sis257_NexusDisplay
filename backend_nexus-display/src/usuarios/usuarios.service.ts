@@ -42,6 +42,7 @@ async onModuleInit() {
       telefono: '70011122',
       clave: process.env.DEFAULT_PASSWORD || '123456',
       rol: RolNombre.ADMIN,
+      idAlmacen: null as number | null,
       activo: true,
     },
     {
@@ -53,6 +54,9 @@ async onModuleInit() {
       telefono: '70033344',
       clave: process.env.DEFAULT_PASSWORD || '123456',
       rol: RolNombre.VENDEDOR,
+      // Sucursal de demostración: sin almacén el vendedor no puede vender ni
+      // consultar inventario, porque las rutas se acotan a su sucursal.
+      idAlmacen: 1,
       activo: true,
     },
   ];
@@ -79,6 +83,13 @@ async onModuleInit() {
 
       if (!existente.idRol) {
         existente.idRol = ID_ROL_POR_NOMBRE[item.rol];
+        modificado = true;
+      }
+
+      /*Completo la sucursal del vendedor de prueba si quedó sin asignar; si ya
+       tiene una, la respeto*/
+      if (!existente.idAlmacen && item.idAlmacen) {
+        existente.idAlmacen = item.idAlmacen;
         modificado = true;
       }
 

@@ -52,6 +52,14 @@ const nombreAlmacenSeleccionado = computed(
   () => almacenes.value.find((almacen) => almacen.id === idAlmacen.value)?.nombre ?? '',
 )
 
+/*El vendedor trabaja siempre con la sucursal que tiene asignada y no necesita
+verla en pantalla, así que en sus mensajes la nombro de forma genérica*/
+const etiquetaSucursal = computed(() =>
+  almacenBloqueado.value
+    ? 'tu sucursal'
+    : nombreAlmacenSeleccionado.value || 'la sucursal',
+)
+
 const mostrarFormNuevoCliente = ref(false)
 const nuevoClienteNombre = ref('')
 const nuevoClienteTelefono = ref('')
@@ -304,7 +312,7 @@ function agregarItem() {
 
   if (disponible <= 0) {
     notify.warn(
-      `"${p.nombre}" no tiene stock en ${nombreAlmacenSeleccionado.value || 'esta sucursal'}`,
+      `"${p.nombre}" no tiene stock en ${etiquetaSucursal.value}`,
     )
     return
   }
@@ -343,7 +351,7 @@ function cambiarCantidadItem(indice: number, delta: number) {
     const disponible = stockEnAlmacen(articulo.idPantalla)
     if (nueva > disponible) {
       notify.warn(
-        `Solo hay ${disponible} unidad(es) de "${articulo.nombre}" en ${nombreAlmacenSeleccionado.value || 'esta sucursal'}`,
+        `Solo hay ${disponible} unidad(es) de "${articulo.nombre}" en ${etiquetaSucursal.value}`,
       )
       return
     }
@@ -614,8 +622,8 @@ async function guardarCambios() {
         </small>
       </div>
 
-      <!-- Almacén -->
-      <div>
+      <!-- Almacén: el vendedor no elige ni ve su sucursal; el backend la toma del token -->
+      <div v-if="!almacenBloqueado">
         <label class="fw-semibold d-block mb-1">Almacén de Salida</label>
         <Select
           v-model="idAlmacen"
@@ -624,11 +632,7 @@ async function guardarCambios() {
           optionValue="id"
           placeholder="Seleccione almacén"
           class="w-100"
-          :disabled="almacenBloqueado"
         />
-        <small v-if="almacenBloqueado" class="text-muted">
-          Tu usuario solo puede vender desde la sucursal que tiene asignada.
-        </small>
       </div>
 
       <!-- Buscador de productos: filtra la lista antes de elegir la pantalla -->
@@ -673,7 +677,7 @@ async function guardarCambios() {
             No se encontraron pantallas con esa búsqueda.
           </small>
           <small v-else-if="idPantalla" class="text-muted d-block mt-1">
-            Stock en {{ nombreAlmacenSeleccionado || 'la sucursal' }}:
+            Stock en {{ etiquetaSucursal }}:
             <span class="fw-bold">{{ stockPantallaSeleccionada }}</span> unidad(es)
           </small>
         </div>
@@ -757,7 +761,7 @@ async function guardarCambios() {
         ref="panelPago"
         :tipo-pago="tipoPago"
         :total="totalVenta"
-        :nota-efectivo="`Cobra en caja en ${nombreAlmacenSeleccionado || 'la sucursal'} y entrega el cambio.`"
+        :nota-efectivo="'Cobra en caja en ' + etiquetaSucursal + ' y entrega el cambio.'"
       />
 
       <div class="text-end fw-bold fs-5">Total Venta: Bs. {{ totalVenta.toFixed(2) }}</div>

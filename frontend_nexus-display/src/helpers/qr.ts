@@ -2,11 +2,7 @@
 // .qr-demo en app.css. Si cambia uno hay que cambiar el otro.
 const LADO_QR = 21
 
-/**
- * Armo el patrón decorativo de celdas de un QR de demostración (no procesa
- * pagos reales). Uso una semilla fija para que el dibujo salga siempre igual y
- * no cambie en cada render.
- */
+/** Arma el patrón decorativo del QR de demostración con una semilla fija. */
 export function generarPatronQr(): boolean[] {
   const celdas: boolean[] = []
   let semilla = 20261118

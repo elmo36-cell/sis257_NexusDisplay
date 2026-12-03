@@ -48,7 +48,7 @@ const pantallasFiltradas = computed(() =>
   ),
 )
 
-// El catálogo tiene muchas pantallas, así que lo pagino de 15 en 15 con los
+// El catálogo tiene muchas pantallas, así que lo pagino de 9 en 9 con los
 // números de página de 10 en 10.
 const { paginaActual, totalPaginas, filasPagina, inicioRango, finRango, paginasBloque, irAPagina, irABloque } =
   usePaginacion(pantallasFiltradas)
@@ -120,43 +120,51 @@ defineExpose({ obtenerLista })
         <InputText v-model="busqueda" type="text" placeholder="Buscar por nombre, código SKU, marca o modelo" />
       </InputGroup>
       <Select v-model="filtroMarca" :options="marcas" optionLabel="nombre" optionValue="id"
-        placeholder="Filtrar por marca" showClear filter class="filtro-pantallas" />
+        placeholder="Filtrar por marca" showClear filter class="filtro-pantallas filtro-en-linea" />
       <Select v-model="filtroModelo" :options="modelosDisponibles" optionLabel="nombre" optionValue="id"
-        placeholder="Filtrar por modelo" showClear filter class="filtro-pantallas" />
+        placeholder="Filtrar por modelo" showClear filter class="filtro-pantallas filtro-en-linea" />
     </div>
 
     <div class="table-responsive">
       <table class="w-full border-collapse">
         <thead>
-          <tr class="surface-200 text-left">
-            <th class="p-2">Nro.</th>
-            <th class="p-2">Fotografía</th>
-            <th class="p-2">Código SKU</th>
-            <th class="p-2">Nombre</th>
-            <th class="p-2">Marca / Modelo</th>
-            <th class="p-2">Calidad</th>
-            <th class="p-2">Categoría</th>
-            <th class="p-2">Color / Marco</th>
-            <th class="p-2">Precio Venta</th>
-            <th class="p-2">Stock Total</th>
-            <th class="p-2">Acciones</th>
+          <tr class="text-left">
+            <th class="d-none d-sm-table-cell">Nro.</th>
+            <th class="d-none d-md-table-cell">Fotografía</th>
+            <th class="d-none d-lg-table-cell">Código SKU</th>
+            <th>Nombre</th>
+            <th class="d-none d-md-table-cell">Marca / Modelo</th>
+            <th class="d-none d-lg-table-cell">Calidad</th>
+            <th class="d-none d-xl-table-cell">Categoría</th>
+            <th class="d-none d-xl-table-cell">Color / Marco</th>
+            <th>Precio Venta</th>
+            <th class="d-none d-sm-table-cell">Stock Total</th>
+            <th>Acciones</th>
           </tr>
         </thead>
         <tbody>
-          <tr v-for="(pantalla, indice) in filasPagina" :key="pantalla.id" class="border-bottom-1 surface-border">
-            <td class="p-2">{{ inicioRango + indice }}</td>
-            <td class="p-2">
-              <img :src="pantalla.fotografia" :alt="pantalla.nombre" height="45" class="border-round" />
+          <tr v-for="(pantalla, indice) in filasPagina" :key="pantalla.id">
+            <td class="d-none d-sm-table-cell">{{ inicioRango + indice }}</td>
+            <td class="d-none d-md-table-cell">
+              <img
+                :src="pantalla.fotografia"
+                :alt="pantalla.nombre"
+                loading="lazy"
+                class="tabla-miniatura"
+              />
             </td>
-            <td class="p-2 font-semibold">{{ pantalla.codigo }}</td>
-            <td class="p-2">{{ pantalla.nombre }}</td>
-            <td class="p-2">{{ pantalla.modelo?.marca?.nombre }} - {{ pantalla.modelo?.nombre }}</td>
-            <td class="p-2">{{ pantalla.calidad?.nombre }}</td>
-            <td class="p-2">{{ pantalla.categoria?.nombre }}</td>
-            <td class="p-2">{{ pantalla.color }} ({{ pantalla.conMarco ? 'Con Marco' : 'Sin Marco' }})</td>
-            <td class="p-2 font-bold">Bs. {{ pantalla.precioVenta }}</td>
-            <td class="p-2 font-bold">{{ obtenerStockTotal(pantalla) }} uds.</td>
-            <td class="p-2">
+            <td class="font-semibold d-none d-lg-table-cell">{{ pantalla.codigo }}</td>
+            <td>
+              {{ pantalla.nombre }}
+              <div class="cell-muted d-lg-none">{{ pantalla.codigo }}</div>
+            </td>
+            <td class="d-none d-md-table-cell">{{ pantalla.modelo?.marca?.nombre }} - {{ pantalla.modelo?.nombre }}</td>
+            <td class="d-none d-lg-table-cell">{{ pantalla.calidad?.nombre }}</td>
+            <td class="d-none d-xl-table-cell">{{ pantalla.categoria?.nombre }}</td>
+            <td class="d-none d-xl-table-cell">{{ pantalla.color }} ({{ pantalla.conMarco ? 'Con Marco' : 'Sin Marco' }})</td>
+            <td class="font-bold">Bs. {{ pantalla.precioVenta }}</td>
+            <td class="font-bold d-none d-sm-table-cell">{{ obtenerStockTotal(pantalla) }} uds.</td>
+            <td>
               <Button icon="pi pi-pencil" aria-label="Editar" text @click="emitirEdicion(pantalla)" />
               <Button icon="pi pi-trash" aria-label="Eliminar" text severity="danger"
                 @click="mostrarEliminarConfirm(pantalla)" />
@@ -186,10 +194,12 @@ defineExpose({ obtenerLista })
 
 <style scoped>
 .buscador-pantallas {
+  flex: 1 1 18rem;
   max-width: 28rem;
 }
 
 .filtro-pantallas {
-  min-width: 13rem;
+  flex: 0 0 auto;
+  min-width: 12rem;
 }
 </style>

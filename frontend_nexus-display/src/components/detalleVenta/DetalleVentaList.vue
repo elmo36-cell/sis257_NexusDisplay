@@ -50,7 +50,7 @@ const detallesFiltrados = computed(() =>
 )
 
 // La página de detalles trae todas las líneas de venta, que son muchas, así que
-// la pagino de 15 en 15. En el diálogo del ojo casi nunca pasa de una página y
+// la pagino de 9 en 9. En el diálogo del ojo casi nunca pasa de una página y
 // la barra ni aparece.
 const { paginaActual, totalPaginas, filasPagina, inicioRango, finRango, paginasBloque, irAPagina, irABloque } =
   usePaginacion(detallesFiltrados)
@@ -66,33 +66,36 @@ watch(busqueda, () => irAPagina(1))
     </div>
 
     <div class="table-responsive">
-      <table class="table table-hover align-middle bg-white shadow-sm rounded">
-        <thead class="table-dark">
+      <table class="table align-middle">
+        <thead>
           <tr>
-            <th>Nro.</th>
-            <th v-if="mostrarVenta">Venta #</th>
-            <th v-if="mostrarVenta">Cliente</th>
-            <th>Código SKU</th>
+            <th class="d-none d-sm-table-cell">Nro.</th>
+            <th v-if="mostrarVenta" class="d-none d-sm-table-cell">Venta #</th>
+            <th v-if="mostrarVenta" class="d-none d-lg-table-cell">Cliente</th>
+            <th class="d-none d-lg-table-cell">Código SKU</th>
             <th>Pantalla Vendida</th>
             <th>Cantidad</th>
-            <th>Precio Unitario</th>
+            <th class="d-none d-xl-table-cell">Precio Unitario</th>
             <th>Subtotal</th>
             <th v-if="editable" class="text-center">Acción</th>
           </tr>
         </thead>
         <tbody>
           <tr v-for="(det, indice) in filasPagina" :key="det.id">
-            <td>{{ inicioRango + indice }}</td>
-            <td v-if="mostrarVenta" class="fw-bold">#{{ det.idVenta || det.venta?.id }}</td>
-            <td v-if="mostrarVenta">{{ det.venta?.cliente?.nombre || 'S/N' }}</td>
-            <td>{{ det.pantalla?.codigo || '-' }}</td>
-            <td class="fw-semibold text-dark">{{ det.pantalla?.nombre }}</td>
+            <td class="d-none d-sm-table-cell">{{ inicioRango + indice }}</td>
+            <td v-if="mostrarVenta" class="fw-bold d-none d-sm-table-cell">#{{ det.idVenta || det.venta?.id }}</td>
+            <td v-if="mostrarVenta" class="d-none d-lg-table-cell">{{ det.venta?.cliente?.nombre || 'S/N' }}</td>
+            <td class="d-none d-lg-table-cell">{{ det.pantalla?.codigo || '-' }}</td>
+            <td class="fw-semibold text-dark">
+              {{ det.pantalla?.nombre }}
+              <div class="cell-muted d-lg-none">{{ det.pantalla?.codigo || '-' }}</div>
+            </td>
             <td>
               <span class="badge bg-info text-dark px-3 py-2 fw-bold">
                 {{ det.cantidad }} {{ Number(det.cantidad) === 1 ? 'unidad' : 'unidades' }}
               </span>
             </td>
-            <td>{{ formatearMoneda(det.precioUnitario) }}</td>
+            <td class="d-none d-xl-table-cell">{{ formatearMoneda(det.precioUnitario) }}</td>
             <td class="fw-bold text-primary">
               {{ formatearMoneda(det.subtotal ?? Number(det.cantidad) * Number(det.precioUnitario)) }}
             </td>

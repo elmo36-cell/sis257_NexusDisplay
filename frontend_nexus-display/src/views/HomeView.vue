@@ -43,8 +43,8 @@ const filtroCategoria = ref('')
 const soloConMarco = ref(false)
 
 // Paginación del catálogo: cuántos productos veo por página y en cuál estoy.
-// Dejo 12 por defecto porque la grilla se acomoda de a 6 columnas en pantallas anchas.
-const OPCIONES_POR_PAGINA: number[] = [12, 24, 48]
+// Arranco con 9 para que la grilla entre completa en 3 filas sin tarjetas enormes.
+const OPCIONES_POR_PAGINA: number[] = [9, 18, 36]
 const porPagina = ref<number>(12)
 const paginaActual = ref(1)
 
@@ -431,22 +431,6 @@ onMounted(() => {
 
       <!-- Filtros -->
       <div class="filter-bar">
-        <div class="filter-bar__category">
-          <label class="form-label d-block mb-1" for="filtro-categoria">
-            <i class="pi pi-th-large me-1"></i>Categoría
-          </label>
-          <select id="filtro-categoria" v-model="filtroCategoria" class="form-select">
-            <option value="">Todas las categorías ({{ pantallas.length }})</option>
-            <option
-              v-for="categoria in categoriasConConteo"
-              :key="categoria.id"
-              :value="String(categoria.id)"
-            >
-              {{ categoria.nombre }} ({{ categoria.total }})
-            </option>
-          </select>
-        </div>
-
         <div class="filter-bar__search">
           <label class="form-label d-block mb-1" for="filtro-busqueda">{{ tituloBuscador }}</label>
           <div class="position-relative">
@@ -464,7 +448,23 @@ onMounted(() => {
           </div>
         </div>
 
-        <div>
+        <div class="filter-bar__category">
+          <label class="form-label d-block mb-1" for="filtro-categoria">
+            <i class="pi pi-th-large me-1"></i>Categoría
+          </label>
+          <select id="filtro-categoria" v-model="filtroCategoria" class="form-select">
+            <option value="">Todas las categorías ({{ pantallas.length }})</option>
+            <option
+              v-for="categoria in categoriasConConteo"
+              :key="categoria.id"
+              :value="String(categoria.id)"
+            >
+              {{ categoria.nombre }} ({{ categoria.total }})
+            </option>
+          </select>
+        </div>
+
+        <div class="filter-bar__quality">
           <label
             class="form-label d-block mb-1"
             for="filtro-calidad"
@@ -486,7 +486,7 @@ onMounted(() => {
           <small v-if="!calidadDisponible" class="text-muted">Solo para Pantallas</small>
         </div>
 
-        <div>
+        <div class="filter-bar__frame">
           <span class="form-label d-block mb-1"><i class="pi pi-check-square me-1"></i>Marco</span>
           <div class="form-check">
             <input
@@ -507,7 +507,7 @@ onMounted(() => {
           <small v-if="!marcoDisponible" class="text-muted">Solo para Pantallas</small>
         </div>
 
-        <div class="align-self-end">
+        <div class="filter-bar__clear align-self-end">
           <button
             type="button"
             class="btn btn-outline-secondary w-100"
@@ -557,8 +557,8 @@ onMounted(() => {
       </div>
 
       <!-- Grilla de productos -->
-      <div v-if="cargando" class="row g-3">
-        <div v-for="n in 12" :key="`skeleton-${n}`" class="col-6 col-md-4 col-lg-3 col-xxl-2">
+      <div v-if="cargando" class="row g-3 product-grid">
+        <div v-for="n in 9" :key="`skeleton-${n}`" class="col-6 col-sm-4 col-md-3 col-xl-2">
           <div class="skeleton-card skeleton-card--compact"></div>
         </div>
       </div>
@@ -567,7 +567,7 @@ onMounted(() => {
         <div
           v-for="pantalla in productosPagina"
           :key="pantalla.id"
-          class="col-6 col-md-4 col-lg-3 col-xxl-2"
+          class="col-6 col-sm-4 col-md-3 col-xl-2"
         >
           <article class="product-card product-card--compact">
             <div class="product-card__media">
@@ -575,6 +575,7 @@ onMounted(() => {
                 :src="pantalla.fotografia || IMAGEN_FALLBACK"
                 :alt="pantalla.nombre"
                 loading="lazy"
+                decoding="async"
                 @error="usarFallback"
               />
               <span class="product-card__tag product-card__tag--left">
@@ -618,7 +619,7 @@ onMounted(() => {
                   @click="agregarAlCarrito(pantalla)"
                 >
                   <i class="pi pi-plus"></i>
-                  <span class="d-none d-sm-inline ms-1">Agregar</span>
+                  <span class="d-none d-xxl-inline ms-1">Agregar</span>
                 </button>
               </div>
             </div>

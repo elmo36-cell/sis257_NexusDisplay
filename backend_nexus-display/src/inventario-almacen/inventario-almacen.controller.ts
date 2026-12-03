@@ -22,8 +22,8 @@ export class InventarioAlmacenController {
     return this.inventarioAlmacenService.crear(datosInventarioAlmacen);
   }
 
-  // Antes esta ruta era pública; ahora el vendedor entra con su token para que
-  // el backend le devuelva solo el inventario de su sucursal.
+  /*Antes esta ruta era pública; ahora el vendedor entra con su token para que
+  el backend le devuelva solo el inventario de su sucursal*/
   @ApiBearerAuth()
   @Roles(RolNombre.ADMIN, RolNombre.VENDEDOR)
   @Get()

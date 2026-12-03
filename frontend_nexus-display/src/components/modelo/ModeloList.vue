@@ -28,7 +28,7 @@ const modelosFiltrados = computed(() =>
   ),
 )
 
-// Pagino la lista de modelos de 15 en 15, con los números de página de 10 en 10.
+// Pagino la lista de modelos de 9 en 9, con los números de página de 10 en 10.
 const {
   paginaActual,
   totalPaginas,
@@ -79,7 +79,7 @@ defineExpose({ obtenerLista })
 
 <template>
   <div>
-    <div class="col-12 col-md-6 pl-0 mt-3 mb-3">
+    <div class="d-flex flex-wrap gap-2 align-articulos-center mt-3 mb-3">
       <InputGroup class="buscador-modelos">
         <InputGroupAddon><i class="pi pi-search"></i></InputGroupAddon>
         <InputText v-model="busqueda" type="text" placeholder="Buscar por modelo o marca" />
@@ -92,34 +92,41 @@ defineExpose({ obtenerLista })
         placeholder="Filtrar por marca"
         showClear
         filter
-        class="filtro-marca"
+        class="filtro-marca filtro-en-linea"
       />
     </div>
 
     <div class="table-responsive">
       <table class="w-full border-collapse">
         <thead>
-          <tr class="surface-200 text-left">
-            <th class="p-2">Nro.</th>
-            <th class="p-2">Fotografía</th>
-            <th class="p-2">Marca</th>
-            <th class="p-2">Nombre del Modelo</th>
-            <th class="p-2">Acciones</th>
+          <tr class="text-left">
+            <th class="d-none d-sm-table-cell">Nro.</th>
+            <th class="d-none d-md-table-cell">Fotografía</th>
+            <th class="d-none d-md-table-cell">Marca</th>
+            <th>Nombre del Modelo</th>
+            <th>Acciones</th>
           </tr>
         </thead>
         <tbody>
           <tr
             v-for="(modelo, indice) in filasPagina"
             :key="modelo.id"
-            class="border-bottom-1 surface-border"
           >
-            <td class="p-2">{{ inicioRango + indice }}</td>
-            <td class="p-2">
-              <img :src="modelo.fotografia" :alt="modelo.nombre" height="45" class="border-round" />
+            <td class="d-none d-sm-table-cell">{{ inicioRango + indice }}</td>
+            <td class="d-none d-md-table-cell">
+              <img
+                :src="modelo.fotografia"
+                :alt="modelo.nombre"
+                loading="lazy"
+                class="tabla-miniatura"
+              />
             </td>
-            <td class="p-2">{{ modelo.marca?.nombre }}</td>
-            <td class="p-2 font-semibold">{{ modelo.nombre }}</td>
-            <td class="p-2">
+            <td class="d-none d-md-table-cell">{{ modelo.marca?.nombre }}</td>
+            <td class="font-semibold">
+              {{ modelo.nombre }}
+              <div class="cell-muted d-md-none">{{ modelo.marca?.nombre }}</div>
+            </td>
+            <td>
               <Button icon="pi pi-pencil" aria-label="Editar" text @click="emitirEdicion(modelo)" />
               <Button
                 icon="pi pi-trash"
@@ -174,10 +181,12 @@ defineExpose({ obtenerLista })
 
 <style scoped>
 .buscador-modelos {
+  flex: 1 1 18rem;
   max-width: 28rem;
 }
 
 .filtro-marca {
-  min-width: 13rem;
+  flex: 0 0 auto;
+  min-width: 12rem;
 }
 </style>

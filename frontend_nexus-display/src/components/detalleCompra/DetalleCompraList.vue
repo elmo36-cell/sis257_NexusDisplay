@@ -47,7 +47,7 @@ const detallesFiltrados = computed(() =>
   ),
 )
 
-// La página de detalles trae todas las líneas de compra, así que la pagino de 15
+// La página de detalles trae todas las líneas de compra, así que la pagino de 9
 // en 15 con los números de página de 10 en 10.
 const { paginaActual, totalPaginas, filasPagina, inicioRango, finRango, paginasBloque, irAPagina, irABloque } =
   usePaginacion(detallesFiltrados)
@@ -70,35 +70,38 @@ const totalInvertido = computed(() =>
     </div>
 
     <div class="table-responsive">
-      <table class="table table-hover align-middle">
+      <table class="table align-middle">
         <thead>
           <tr>
-            <th>Nro.</th>
-            <th v-if="mostrarCompra">Compra #</th>
-            <th v-if="mostrarCompra">Proveedor</th>
-            <th v-if="mostrarCompra">Fecha</th>
-            <th>Código SKU</th>
+            <th class="d-none d-sm-table-cell">Nro.</th>
+            <th v-if="mostrarCompra" class="d-none d-sm-table-cell">Compra #</th>
+            <th v-if="mostrarCompra" class="d-none d-lg-table-cell">Proveedor</th>
+            <th v-if="mostrarCompra" class="d-none d-md-table-cell">Fecha</th>
+            <th class="d-none d-lg-table-cell">Código SKU</th>
             <th>Pantalla</th>
             <th>Cantidad</th>
-            <th>Costo Unitario</th>
+            <th class="d-none d-xl-table-cell">Costo Unitario</th>
             <th>Subtotal</th>
             <th v-if="editable" class="text-center">Acción</th>
           </tr>
         </thead>
         <tbody>
           <tr v-for="(det, indice) in filasPagina" :key="det.id">
-            <td>{{ inicioRango + indice }}</td>
-            <td v-if="mostrarCompra" class="fw-bold">#{{ det.idCompra || det.compra?.id }}</td>
-            <td v-if="mostrarCompra">{{ det.compra?.proveedor?.nombre || '—' }}</td>
-            <td v-if="mostrarCompra" class="cell-muted">{{ formatearFecha(det.compra?.fecha) }}</td>
-            <td>{{ det.pantalla?.codigo || '-' }}</td>
-            <td class="cell-strong">{{ det.pantalla?.nombre }}</td>
+            <td class="d-none d-sm-table-cell">{{ inicioRango + indice }}</td>
+            <td v-if="mostrarCompra" class="fw-bold d-none d-sm-table-cell">#{{ det.idCompra || det.compra?.id }}</td>
+            <td v-if="mostrarCompra" class="d-none d-lg-table-cell">{{ det.compra?.proveedor?.nombre || '—' }}</td>
+            <td v-if="mostrarCompra" class="cell-muted d-none d-md-table-cell">{{ formatearFecha(det.compra?.fecha) }}</td>
+            <td class="d-none d-lg-table-cell">{{ det.pantalla?.codigo || '-' }}</td>
+            <td class="cell-strong">
+              {{ det.pantalla?.nombre }}
+              <div class="cell-muted d-lg-none">{{ det.pantalla?.codigo || '-' }}</div>
+            </td>
             <td>
               <span class="badge bg-success text-white px-3 py-2">
                 {{ det.cantidad }} {{ Number(det.cantidad) === 1 ? 'unidad' : 'unidades' }}
               </span>
             </td>
-            <td>{{ formatearMoneda(det.costoUnitario) }}</td>
+            <td class="d-none d-xl-table-cell">{{ formatearMoneda(det.costoUnitario) }}</td>
             <td class="cell-strong">
               {{ formatearMoneda(det.subtotal || Number(det.cantidad) * Number(det.costoUnitario)) }}
             </td>

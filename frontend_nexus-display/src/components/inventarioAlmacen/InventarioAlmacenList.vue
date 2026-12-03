@@ -106,36 +106,38 @@ defineExpose({ obtenerLista })
         <InputText v-model="busqueda" type="text" placeholder="Buscar por pantalla, SKU o almacén" />
       </InputGroup>
       <Select v-model="filtroCategoria" :options="categorias" optionLabel="nombre" optionValue="id"
-        placeholder="Filtrar por categoría" showClear filter class="filtro-categoria" />
+        placeholder="Filtrar por categoría" showClear filter class="filtro-categoria filtro-en-linea" />
     </div>
 
     <div class="table-responsive">
       <table class="w-full border-collapse">
         <thead>
-          <tr class="surface-200 text-left">
-            <th class="p-2">Nro.</th>
-            <th class="p-2">Foto</th>
-            <th class="p-2">Almacén / Sucursal</th>
-            <th class="p-2">Código SKU</th>
-            <th class="p-2">Pantalla</th>
-            <th class="p-2">Cantidad Disponible</th>
-            <th v-if="sesion.esAdmin" class="p-2">Acciones</th>
+          <tr class="text-left">
+            <th class="d-none d-md-table-cell">Nro.</th>
+            <th class="d-none d-sm-table-cell">Foto</th>
+            <th v-if="sesion.rol !== 'VENDEDOR'" class="d-none d-md-table-cell">Almacén / Sucursal</th>
+            <th class="d-none d-sm-table-cell">Código SKU</th>
+            <th>Pantalla</th>
+            <th>Cantidad Disponible</th>
+            <th v-if="sesion.esAdmin">Acciones</th>
           </tr>
         </thead>
         <tbody>
-          <tr v-for="(inv, indice) in filasPagina" :key="inv.id" class="border-bottom-1 surface-border">
-            <td class="p-2">{{ inicioRango + indice }}</td>
-            <td class="p-2">
+          <tr v-for="(inv, indice) in filasPagina" :key="inv.id">
+            <td class="d-none d-md-table-cell">{{ inicioRango + indice }}</td>
+            <td class="d-none d-sm-table-cell">
               <img :src="inv.pantalla?.fotografia" height="40" class="border-round" />
             </td>
-            <td class="p-2 font-semibold">{{ inv.almacen?.nombre }}</td>
-            <td class="p-2">{{ inv.pantalla?.codigo }}</td>
-            <td class="p-2">{{ inv.pantalla?.nombre }}</td>
-            <td class="p-2 font-bold"
+            <td v-if="sesion.rol !== 'VENDEDOR'" class="font-semibold d-none d-md-table-cell">
+              {{ inv.almacen?.nombre }}
+            </td>
+            <td class="d-none d-sm-table-cell">{{ inv.pantalla?.codigo }}</td>
+            <td>{{ inv.pantalla?.nombre }}</td>
+            <td class="font-bold"
               :class="inv.cantidad <= UMBRAL_STOCK_BAJO ? 'text-red-500' : 'text-green-600'">
               {{ inv.cantidad }} uds.
             </td>
-            <td v-if="sesion.esAdmin" class="p-2">
+            <td v-if="sesion.esAdmin">
               <Button icon="pi pi-pencil" aria-label="Editar" text @click="emitirEdicion(inv)" />
               <Button icon="pi pi-trash" aria-label="Eliminar" text severity="danger"
                 @click="mostrarEliminarConfirm(inv)" />
@@ -165,10 +167,12 @@ defineExpose({ obtenerLista })
 
 <style scoped>
 .buscador-inventario {
+  flex: 1 1 18rem;
   max-width: 28rem;
 }
 
 .filtro-categoria {
-  min-width: 14rem;
+  flex: 0 0 auto;
+  min-width: 12rem;
 }
 </style>

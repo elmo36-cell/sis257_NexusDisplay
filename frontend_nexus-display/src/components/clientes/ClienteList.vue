@@ -30,7 +30,7 @@ const clientesFiltrados = computed(() =>
   ),
 )
 
-// La cartera puede ser larga, así que la pagino de 15 en 15 igual que el
+// La cartera puede ser larga, así que la pagino de 9 en 9 igual que el
 // resto de los listados, en vez de obligar a scrollear toda la tabla.
 const { paginaActual, totalPaginas, filasPagina, inicioRango, finRango, paginasBloque, irAPagina, irABloque } =
   usePaginacion(clientesFiltrados)
@@ -82,25 +82,28 @@ defineExpose({ obtenerLista })
       <table class="nexus-table">
         <thead>
           <tr>
-            <th>N.º</th>
+            <th class="d-none d-sm-table-cell">N.º</th>
             <th>Nombre</th>
-            <th>CI/NIT</th>
-            <th>Teléfono</th>
-            <th>Dirección</th>
-            <th>Cuenta de acceso</th>
+            <th class="d-none d-md-table-cell">CI/NIT</th>
+            <th class="d-none d-lg-table-cell">Teléfono</th>
+            <th class="d-none d-xl-table-cell">Dirección</th>
+            <th class="d-none d-md-table-cell">Cuenta de acceso</th>
             <th>Acciones</th>
           </tr>
         </thead>
 
         <tbody>
           <tr v-for="(cliente, index) in filasPagina" :key="cliente.id">
-            <td>{{ inicioRango + index }}</td>
-            <td>{{ cliente.nombre }}</td>
-            <td>{{ cliente.ci }}</td>
-            <td>{{ cliente.telefono || '-' }}</td>
-            <td>{{ cliente.direccion || '-' }}</td>
-
+            <td class="d-none d-sm-table-cell">{{ inicioRango + index }}</td>
             <td>
+              {{ cliente.nombre }}
+              <div class="cell-muted d-md-none">{{ cliente.ci }}</div>
+            </td>
+            <td class="d-none d-md-table-cell">{{ cliente.ci }}</td>
+            <td class="d-none d-lg-table-cell">{{ cliente.telefono || '-' }}</td>
+            <td class="d-none d-xl-table-cell">{{ cliente.direccion || '-' }}</td>
+
+            <td class="d-none d-md-table-cell">
               <span v-if="cliente.usuario?.nombreUsuario" class="cuenta-usuario">
                 <i class="pi pi-user"></i>
                 {{ cliente.usuario.nombreUsuario }}

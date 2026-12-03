@@ -7,7 +7,12 @@ import { CreateCompraDto } from './dto/create-compra.dto';
 import { UpdateCompraDto } from './dto/update-compra.dto';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Compra } from './entities/compra.entity';
-import { DataSource, EntityManager, FindOptionsRelations, Repository } from 'typeorm';
+import {
+  DataSource,
+  EntityManager,
+  FindOptionsRelations,
+  Repository,
+} from 'typeorm';
 import { DetalleCompra } from '../detalles-compra/entities/detalle-compra.entity';
 import { InventarioAlmacen } from '../inventario-almacen/entities/inventario-almacen.entity';
 import { Pantalla } from '../pantallas/entities/pantalla.entity';
@@ -15,11 +20,9 @@ import { Proveedor } from '../proveedores/entities/proveedor.entity';
 import { Almacen } from '../almacenes/entities/almacen.entity';
 import { DetalleVenta } from '../detalles-venta/entities/detalle-venta.entity';
 
-/**
- * Relaciones que devuelvo siempre con una compra completa (proveedor, almacén,
- * usuario y líneas con su pantalla). La uso en el listado y en el detalle para
- * no mantener dos copias del mismo bloque.
- */
+/*Relaciones que devuelvo siempre con una compra completa (proveedor, almacén,
+ usuario y líneas con su pantalla). La uso en el listado y en el detalle para
+ no mantener dos copias del mismo bloque.*/
 const RELACIONES_COMPRA: FindOptionsRelations<Compra> = {
   proveedor: true,
   usuario: true,
@@ -110,9 +113,9 @@ export class ComprasService {
 
         await ejecutor.manager.save(DetalleCompra, detalle);
 
-        // Sumo la cantidad al inventario del almacén receptor con el mismo
-        // ajuste que uso al editar, así no repito la búsqueda y el alta del
-        // registro de stock en los dos métodos.
+        /* Sumo la cantidad al inventario del almacén receptor con el mismo
+        ajuste que uso al editar, así no repito la búsqueda y el alta del
+        registro de stock en los dos métodos*/
         await this.ajustarStock(
           ejecutor.manager,
           item.idPantalla,
@@ -152,18 +155,16 @@ export class ComprasService {
     return compra;
   }
 
-  /**
-   * Edito una compra ya registrada (proveedor, sucursal, fecha y líneas). Para
-   * que el inventario no quede descuadrado primero devuelvo al almacén anterior
-   * el stock que había ingresado esta compra y después aplico lo corregido en la
-   * sucursal elegida.
-   */
+  /*Edito una compra ya registrada (proveedor, sucursal, fecha y líneas). Para
+   que el inventario no quede descuadrado primero devuelvo al almacén anterior
+   el stock que había ingresado esta compra y después aplico lo corregido en la
+   sucursal elegida.*/
   async actualizar(id: number, datosCompra: UpdateCompraDto): Promise<Compra> {
     const compra = await this.obtenerPorId(id);
     const idAlmacen = datosCompra.idAlmacen ?? compra.idAlmacen;
 
-    // Si no mandan líneas, reutilizo las que ya tiene la compra con sus mismos
-    // valores: así el stock se devuelve y se vuelve a sumar sin cambios.
+    /*Si no mandan líneas, reutilizo las que ya tiene la compra con sus mismos
+    valores: así el stock se devuelve y se vuelve a sumar sin cambios*/
     const lineas =
       datosCompra.detalles ??
       compra.detalles.map((detalle) => ({
@@ -267,11 +268,9 @@ export class ComprasService {
     }
   }
 
-  /**
-   * Sumo o resto unidades al inventario de una pantalla en un almacén. Lo uso al
-   * registrar y al editar una compra: nunca dejo el stock en negativo, porque el
-   * descuento es solo la devolución de lo que esta misma compra había ingresado.
-   */
+  /*Sumo o resto unidades al inventario de una pantalla en un almacén. Lo uso al
+   registrar y al editar una compra: nunca dejo el stock en negativo, porque el
+   descuento es solo la devolución de lo que esta misma compra había ingresado*/
   private async ajustarStock(
     manager: EntityManager,
     idPantalla: number,
@@ -297,13 +296,11 @@ export class ComprasService {
     await manager.save(InventarioAlmacen, nuevoInventario);
   }
 
-  /**
-   * Anulo una compra en transacción. Antes de tocar el stock reviso que ninguna
-   * unidad comprada en esa sucursal se haya vendido después del alta: si ya se
-   * vendió, la compra no se puede anular porque el inventario quedaría
-   * descuadrado. Si se puede, devuelvo las unidades al stock y hago el soft
-   * delete de la cabecera y de sus líneas.
-   */
+  /*Anulo una compra en transacción. Antes de tocar el stock reviso que ninguna
+   unidad comprada en esa sucursal se haya vendido después del alta: si ya se
+   vendió, la compra no se puede anular porque el inventario quedaría
+   descuadrado. Si se puede, devuelvo las unidades al stock y hago el soft
+   delete de la cabecera y de sus líneas*/
   async eliminar(id: number): Promise<Compra> {
     const compra = await this.obtenerPorId(id);
     const ejecutor = this.fuenteDatos.createQueryRunner();

@@ -1,16 +1,7 @@
 import { computed, ref, watch } from 'vue'
-
-// Cuántas filas muestro por página en las tablas y cuántos números de página
-// muestro juntos antes de pasar al bloque siguiente (de 10 en 10).
-export const FILAS_POR_PAGINA = 15
+export const FILAS_POR_PAGINA = 9
 export const PAGINAS_POR_BLOQUE = 10
 
-/**
- * Paginación para las tablas (inventario y clientes).
- * Recibo la lista ya filtrada y devuelvo solo las filas de la página actual,
- * más los datos que necesita la barra de páginas. Hago la cuenta a mano porque
- * así controlo el bloque de 10 números y el rango "mostrando X–Y de Z".
- */
 export function usePaginacion<T>(
   filas: { readonly value: T[] },
   opciones: { porPagina?: number; porBloque?: number } = {},
@@ -58,8 +49,8 @@ export function usePaginacion<T>(
     irAPagina(paginaActual.value + delta * porBloque)
   }
 
-  // Si la lista se achica (al filtrar o al borrar un registro) y la página
-  // actual queda fuera de rango, me muevo a la última que existe.
+  /*Si la lista se achica (al filtrar o al borrar un registro) y la página
+  actual queda fuera de rango, me muevo a la última que existe*/
   watch(totalPaginas, (total) => {
     if (paginaActual.value > total) paginaActual.value = total
   })

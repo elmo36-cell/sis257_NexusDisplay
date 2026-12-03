@@ -30,11 +30,9 @@ export class ClientesController {
 
   @Post()
   create(@Body() createClienteDto: CreateClienteDto, @Req() req: any) {
-    // Si lo registra un vendedor, el cliente queda en su sucursal sin pedirla
-    // en el formulario; el admin lo deja sin sucursal asignada.
     const idAlmacen =
       req.user?.rol === RolNombre.VENDEDOR
-        ? (Number(req.user?.idAlmacen) || null)
+        ? Number(req.user?.idAlmacen) || null
         : null;
 
     return this.clientesService.create(createClienteDto, idAlmacen);
@@ -45,8 +43,6 @@ export class ClientesController {
     return this.clientesService.findAll();
   }
 
-  // Ruta acotada para el rol CLIENTE: solo su propio registro, nunca la cartera.
-  // Va antes de ':id' para que no la capture el parámetro.
   @Roles(RolNombre.CLIENTE)
   @Get('mios')
   misDatos(@Req() req: any) {

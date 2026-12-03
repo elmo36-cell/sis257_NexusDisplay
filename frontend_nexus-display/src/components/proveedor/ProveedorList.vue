@@ -22,7 +22,7 @@ const proveedoresFiltrados = computed(() =>
   ),
 )
 
-// Pagino los proveedores de 15 en 15 y los números de página de 10 en 10.
+// Pagino los proveedores de 9 en 9 y los números de página de 10 en 10.
 const { paginaActual, totalPaginas, filasPagina, inicioRango, finRango, paginasBloque, irAPagina, irABloque } =
   usePaginacion(proveedoresFiltrados)
 
@@ -70,24 +70,26 @@ defineExpose({ obtenerLista })
     <div class="table-responsive">
       <table class="w-full border-collapse">
         <thead>
-          <tr class="surface-200 text-left">
-            <th class="p-2">Nro.</th>
-            <th class="p-2">Nombre / Empresa</th>
-            <th class="p-2">NIT</th>
-            <th class="p-2">Teléfono</th>
-            <th class="p-2">Dirección</th>
-            <th class="p-2">Acciones</th>
+          <tr class="text-left">
+            <th class="d-none d-sm-table-cell">Nro.</th>
+            <th>Nombre / Empresa</th>
+            <th class="d-none d-md-table-cell">NIT</th>
+            <th class="d-none d-lg-table-cell">Teléfono</th>
+            <th class="d-none d-xl-table-cell">Dirección</th>
+            <th>Acciones</th>
           </tr>
         </thead>
         <tbody>
-          <tr v-for="(proveedor, indice) in filasPagina" :key="proveedor.id"
-            class="border-bottom-1 surface-border">
-            <td class="p-2">{{ inicioRango + indice }}</td>
-            <td class="p-2 font-semibold">{{ proveedor.nombre }}</td>
-            <td class="p-2">{{ proveedor.nit }}</td>
-            <td class="p-2">{{ proveedor.telefono }}</td>
-            <td class="p-2">{{ proveedor.direccion }}</td>
-            <td class="p-2">
+          <tr v-for="(proveedor, indice) in filasPagina" :key="proveedor.id">
+            <td class="d-none d-sm-table-cell">{{ inicioRango + indice }}</td>
+            <td class="font-semibold">
+              {{ proveedor.nombre }}
+              <div class="cell-muted d-md-none">{{ proveedor.nit }}</div>
+            </td>
+            <td class="d-none d-md-table-cell">{{ proveedor.nit }}</td>
+            <td class="d-none d-lg-table-cell">{{ proveedor.telefono }}</td>
+            <td class="d-none d-xl-table-cell">{{ proveedor.direccion }}</td>
+            <td>
               <Button icon="pi pi-pencil" aria-label="Editar" text @click="emitirEdicion(proveedor)" />
               <Button icon="pi pi-trash" aria-label="Eliminar" text severity="danger"
                 @click="mostrarEliminarConfirm(proveedor)" />

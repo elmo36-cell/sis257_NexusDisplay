@@ -60,22 +60,22 @@ defineExpose({ obtenerLista })
     <div class="table-responsive">
       <table class="w-full border-collapse">
         <thead>
-          <tr class="surface-200 text-left">
-            <th class="p-2">Nro.</th>
-            <th class="p-2">Logo</th>
-            <th class="p-2">Nombre</th>
-            <th class="p-2">Acciones</th>
+          <tr class="text-left">
+            <th class="d-none d-sm-table-cell">Nro.</th>
+            <th class="d-none d-sm-table-cell">Logo</th>
+            <th>Nombre</th>
+            <th>Acciones</th>
           </tr>
         </thead>
         <tbody>
-          <tr v-for="(marca, indice) in marcasFiltradas" :key="marca.id" class="border-bottom-1 surface-border">
-            <td class="p-2">{{ indice + 1 }}</td>
-            <td class="p-2">
+          <tr v-for="(marca, indice) in marcasFiltradas" :key="marca.id">
+            <td class="d-none d-sm-table-cell">{{ indice + 1 }}</td>
+            <td class="d-none d-sm-table-cell">
               <img :src="marca.fotografia" :alt="marca.nombre" width="100" height="40"
                 style="width: 100px; height: 40px; object-fit: contain; display: block;" class="border-round" />
             </td>
-            <td class="p-2 font-semibold">{{ marca.nombre }}</td>
-            <td class="p-2">
+            <td class="font-semibold">{{ marca.nombre }}</td>
+            <td>
               <Button icon="pi pi-pencil" aria-label="Editar" text @click="emitirEdicion(marca)" />
               <Button icon="pi pi-trash" aria-label="Eliminar" text severity="danger"
                 @click="mostrarEliminarConfirm(marca)" />

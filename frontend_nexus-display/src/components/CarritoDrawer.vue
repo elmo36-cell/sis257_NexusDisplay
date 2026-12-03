@@ -77,12 +77,7 @@ const faltanteEfectivo = computed(() => {
   return recibido < carrito.total ? Number((carrito.total - recibido).toFixed(2)) : 0
 })
 
-/**
- * Habilita el botón de confirmar: tiene que haber productos, stock, el QR
- * confirmado (si paga por QR) y el efectivo suficiente (si paga en efectivo).
- * Si el visitante no está registrado lo dejo pasar igual, porque al hacer clic
- * lo mando a registrarse y así no se queda con el botón deshabilitado.
- */
+/** Con sesión exige QR pagado o efectivo; el stock se exige siempre. */
 const puedeConfirmar = computed(() => {
   if (carrito.cargando || !carrito.articulos.length || haySinStock.value) return false
   if (!estaRegistrado.value) return true
@@ -94,10 +89,7 @@ const puedeConfirmar = computed(() => {
 // Patrón decorativo: QR genérico de demostración (no procesa pagos reales).
 const qrCeldas = computed(() => generarPatronQr())
 
-/**
- * Cada vez que se abre el carrito vuelvo a pedir los almacenes y el catálogo,
- * así trabajo con el stock real y no con el que quedó guardado en el navegador.
- */
+/** Recarga almacenes y catálogo al abrir el carrito para trabajar con el stock real. */
 async function preparar() {
   preparando.value = true
   try {
@@ -170,10 +162,7 @@ function cambiar(articulo: ArticuloCarrito, delta: number) {
   }
 }
 
-/**
- * Mando al visitante a registrarse y me acuerdo de que venía a pagar
- * (pendienteCheckout) para reabrirle el carrito cuando termine.
- */
+/** Marca pendienteCheckout y manda a /registro. */
 function irARegistro() {
   carrito.pendienteCheckout = true
   sesion.rutaRetorno = '/'
@@ -194,12 +183,7 @@ function simularPagoQr() {
   notify.success(`Pago exitoso por ${formatearMoneda(carrito.total)}`)
 }
 
-/**
- * Confirmar la compra: primero valido en el navegador (sucursal, stock,
- * registro, nombre, QR y efectivo) para dar mensajes claros, y después mando
- * la venta a la API. El backend vuelve a revisar el stock y calcula el total.
- * Si no está registrado lo mando a /registro sin borrarle el carrito.
- */
+/** Valida antes de enviar la venta; el backend vuelve a revisar el stock. */
 async function confirmar() {
   if (!carrito.articulos.length) return
 
@@ -303,7 +287,7 @@ async function confirmar() {
         Actualizando disponibilidad…
       </div>
 
-      <div class="carrito-articulos">
+      <div class="carrito-scroll">
         <div v-for="articulo in carrito.articulos" :key="articulo.pantalla.id" class="carrito-articulo">
           <img :src="articulo.pantalla.fotografia" :alt="articulo.pantalla.nombre" loading="lazy" @error="ocultarImagen" />
 
@@ -335,139 +319,127 @@ async function confirmar() {
             {{ formatearMoneda(articulo.cantidad * Number(articulo.pantalla.precioVenta)) }}
           </div>
         </div>
-      </div>
 
-      <div class="carrito-section">
-        <h6>Sucursal / almacén de retiro</h6>
-        <select v-model="almacenSeleccionado" class="form-select form-select-sm">
-          <option value="">Selecciona una sucursal</option>
-          <option v-for="almacen in almacenes" :key="almacen.id" :value="String(almacen.id)">
-            {{ almacen.nombre }} — {{ almacen.direccion }}
-          </option>
-        </select>
-      </div>
-
-      <div v-if="!estaRegistrado" class="payment-locked">
-        <i class="pi pi-lock"></i>
-        <h6>Necesitas registrarte para pagar</h6>
-        <p>
-          Para empezar a hacer el pago debes registrarte como usuario nuevo. Crea tu cuenta de
-          cliente y continúa con este mismo carrito.
-        </p>
-        <button type="button" class="btn btn-primary w-100" @click="irARegistro">
-          <i class="pi pi-user-plus me-1"></i>Registrarme como usuario nuevo
-        </button>
-        <button type="button" class="btn btn-link btn-sm w-100" @click="irAIniciarSesion">
-          Ya tengo una cuenta, iniciar sesión
-        </button>
-      </div>
-
-      <div v-if="estaRegistrado" class="carrito-section">
-        <h6>Datos del cliente</h6>
-        <div class="row g-2">
-          <div class="col-12 col-sm-7">
-            <input v-model="carrito.nombreCliente" class="form-control form-control-sm" placeholder="Nombre o razón social"
-              aria-label="Nombre o razón social" />
-          </div>
-          <div class="col-12 col-sm-5">
-            <input v-model="carrito.documentoCliente" class="form-control form-control-sm" placeholder="NIT / CI"
-              aria-label="NIT o CI" />
+        <div class="carrito-section">
+          <h6>Entrega y datos</h6>
+          <select v-model="almacenSeleccionado" class="form-select form-select-sm">
+            <option value="">Selecciona una sucursal</option>
+            <option v-for="almacen in almacenes" :key="almacen.id" :value="String(almacen.id)">
+              {{ almacen.nombre }} — {{ almacen.direccion }}
+            </option>
+          </select>
+          <div v-if="estaRegistrado" class="row g-2 mt-1">
+            <div class="col-12 col-sm-7">
+              <input v-model="carrito.nombreCliente" class="form-control form-control-sm"
+                placeholder="Nombre o razón social" aria-label="Nombre o razón social" />
+            </div>
+            <div class="col-12 col-sm-5">
+              <input v-model="carrito.documentoCliente" class="form-control form-control-sm" placeholder="NIT / CI"
+                aria-label="NIT o CI" />
+            </div>
           </div>
         </div>
-      </div>
 
-      <div v-if="estaRegistrado" class="carrito-section">
-        <h6>Método de pago</h6>
-        <div class="payment-grid">
-          <button v-for="metodo in metodosDisponibles" :key="metodo.valor" type="button" class="payment-option"
-            :class="{ 'is-active': carrito.tipoPago === metodo.valor }" @click="carrito.tipoPago = metodo.valor">
-            <i :class="metodo.icono"></i>
-            <span>{{ metodo.etiqueta }}</span>
+        <div v-if="!estaRegistrado" class="payment-locked">
+          <i class="pi pi-lock"></i>
+          <h6>Necesitas registrarte para pagar</h6>
+          <p>
+            Para empezar a hacer el pago debes registrarte como usuario nuevo. Crea tu cuenta de
+            cliente y continúa con este mismo carrito.
+          </p>
+          <button type="button" class="btn btn-primary w-100" @click="irARegistro">
+            <i class="pi pi-user-plus me-1"></i>Registrarme como usuario nuevo
+          </button>
+          <button type="button" class="btn btn-link btn-sm w-100" @click="irAIniciarSesion">
+            Ya tengo una cuenta, iniciar sesión
           </button>
         </div>
 
-        <!-- Transferencia: alternativas de cuenta -->
-        <div v-if="carrito.tipoPago === 'TRANSFERENCIA BANCARIA'" class="payment-panel">
-          <label class="payment-panel__label" for="opcion-transferencia">Cuenta de destino</label>
-          <select id="opcion-transferencia" v-model="opcionTransferencia" class="form-select form-select-sm">
-            <option v-for="opcion in OPCIONES_TRANSFERENCIA" :key="opcion.id" :value="opcion.id">
-              {{ opcion.banco }}
-            </option>
-          </select>
-          <div v-if="transferenciaSeleccionada" class="payment-account">
-            <div><span>Cuenta</span><strong>{{ transferenciaSeleccionada.cuenta }}</strong></div>
-            <div><span>Titular</span><strong>{{ transferenciaSeleccionada.titular }}</strong></div>
-            <small>Datos de ejemplo configurables en <code>src/config/pagos.ts</code>.</small>
-          </div>
-          <p class="payment-note">
-            Al confirmar, envía el comprobante por WhatsApp para validar el pago.
-          </p>
-        </div>
-
-        <!-- QR genérico -->
-        <div v-else-if="carrito.tipoPago === 'QR / YAPE'" class="payment-panel">
-          <div v-if="!qrPagado" class="qr-box">
-            <div class="qr-demo" aria-hidden="true">
-              <span v-for="(activa, indice) in qrCeldas" :key="indice" :class="{ 'is-on': activa }"></span>
-            </div>
-            <div class="qr-box__info">
-              <strong>{{ QR_PAGO.etiqueta }}</strong>
-              <span>Ref. {{ QR_PAGO.referencia }}</span>
-              <span class="price" style="font-size: 1rem">{{ formatearMoneda(carrito.total) }}</span>
-              <button type="button" class="btn btn-sm btn-outline-primary mt-1" @click="simularPagoQr">
-                <i class="pi pi-qrcode me-1"></i>Simular escaneo y pago
-              </button>
-            </div>
-          </div>
-
-          <div v-else class="payment-success">
-            <i class="pi pi-check-circle"></i>
-            <div>
-              <strong>Pago exitoso</strong>
-              <span>{{ formatearMoneda(carrito.total) }} · {{ QR_PAGO.referencia }}</span>
-            </div>
-            <button type="button" class="btn btn-sm btn-link ms-auto" @click="qrPagado = false">
-              Deshacer
+        <div v-if="estaRegistrado" class="carrito-section">
+          <h6>Método de pago</h6>
+          <div class="payment-grid">
+            <button v-for="metodo in metodosDisponibles" :key="metodo.valor" type="button" class="payment-option"
+              :class="{ 'is-active': carrito.tipoPago === metodo.valor }" @click="carrito.tipoPago = metodo.valor">
+              <i :class="metodo.icono"></i>
+              <span>{{ metodo.etiqueta }}</span>
             </button>
           </div>
-          <p class="payment-note">{{ QR_PAGO.nota }}</p>
-        </div>
 
-        <!-- Efectivo con cálculo de cambio -->
-        <div v-else-if="carrito.tipoPago === 'EFECTIVO'" class="payment-panel">
-          <label class="payment-panel__label" for="efectivo-recibido">Efectivo recibido (Bs.)</label>
-          <input id="efectivo-recibido" v-model.number="efectivoRecibido" type="number" min="0" step="0.5"
-            class="form-control form-control-sm" placeholder="0.00" />
-
-          <div class="payment-account mt-2">
-            <div><span>Total a pagar</span><strong>{{ formatearMoneda(carrito.total) }}</strong></div>
-            <div><span>Recibido</span><strong>{{ formatearMoneda(efectivoRecibido ?? 0) }}</strong></div>
-            <div :class="faltanteEfectivo > 0 ? 'text-danger' : 'text-success'">
-              <span>{{ faltanteEfectivo > 0 ? 'Falta' : 'Cambio' }}</span>
-              <strong>{{ formatearMoneda(faltanteEfectivo > 0 ? faltanteEfectivo : cambio) }}</strong>
+          <!-- Transferencia: alternativas de cuenta -->
+          <div v-if="carrito.tipoPago === 'TRANSFERENCIA BANCARIA'" class="payment-panel">
+            <label class="payment-panel__label" for="opcion-transferencia">Cuenta de destino</label>
+            <select id="opcion-transferencia" v-model="opcionTransferencia" class="form-select form-select-sm">
+              <option v-for="opcion in OPCIONES_TRANSFERENCIA" :key="opcion.id" :value="opcion.id">
+                {{ opcion.banco }}
+              </option>
+            </select>
+            <div v-if="transferenciaSeleccionada" class="payment-account">
+              <div><span>Cuenta</span><strong>{{ transferenciaSeleccionada.cuenta }}</strong></div>
+              <div><span>Titular</span><strong>{{ transferenciaSeleccionada.titular }}</strong></div>
+              <small>Datos de ejemplo configurables en <code>src/config/pagos.ts</code>.</small>
             </div>
+            <p class="payment-note">
+              Al confirmar, envía el comprobante por WhatsApp para validar el pago.
+            </p>
           </div>
 
-          <p class="payment-note">
-            Paga en caja al retirar en {{ nombreAlmacen || 'la sucursal' }}.
+          <!-- QR genérico -->
+          <div v-else-if="carrito.tipoPago === 'QR / YAPE'" class="payment-panel">
+            <div v-if="!qrPagado" class="qr-box">
+              <div class="qr-demo" aria-hidden="true">
+                <span v-for="(activa, indice) in qrCeldas" :key="indice" :class="{ 'is-on': activa }"></span>
+              </div>
+              <div class="qr-box__info">
+                <strong>{{ QR_PAGO.etiqueta }}</strong>
+                <span>Ref. {{ QR_PAGO.referencia }}</span>
+                <span class="price" style="font-size: 1rem">{{ formatearMoneda(carrito.total) }}</span>
+                <button type="button" class="btn btn-sm btn-outline-primary mt-1" @click="simularPagoQr">
+                  <i class="pi pi-qrcode me-1"></i>Simular escaneo y pago
+                </button>
+              </div>
+            </div>
+
+            <div v-else class="payment-success">
+              <i class="pi pi-check-circle"></i>
+              <div>
+                <strong>Pago exitoso</strong>
+                <span>{{ formatearMoneda(carrito.total) }} · {{ QR_PAGO.referencia }}</span>
+              </div>
+              <button type="button" class="btn btn-sm btn-link ms-auto" @click="qrPagado = false">
+                Deshacer
+              </button>
+            </div>
+            <p class="payment-note">{{ QR_PAGO.nota }}</p>
+          </div>
+
+          <!-- Efectivo con cálculo de cambio -->
+          <div v-else-if="carrito.tipoPago === 'EFECTIVO'" class="payment-panel">
+            <label class="payment-panel__label" for="efectivo-recibido">Efectivo recibido (Bs.)</label>
+            <input id="efectivo-recibido" v-model.number="efectivoRecibido" type="number" min="0" step="0.5"
+              class="form-control form-control-sm" placeholder="0.00" />
+
+            <div class="payment-account mt-2">
+              <div><span>Total a pagar</span><strong>{{ formatearMoneda(carrito.total) }}</strong></div>
+              <div><span>Recibido</span><strong>{{ formatearMoneda(efectivoRecibido ?? 0) }}</strong></div>
+              <div :class="faltanteEfectivo > 0 ? 'text-danger' : 'text-success'">
+                <span>{{ faltanteEfectivo > 0 ? 'Falta' : 'Cambio' }}</span>
+                <strong>{{ formatearMoneda(faltanteEfectivo > 0 ? faltanteEfectivo : cambio) }}</strong>
+              </div>
+            </div>
+
+            <p class="payment-note">
+              Paga en caja al retirar en {{ nombreAlmacen || 'la sucursal' }}.
+            </p>
+          </div>
+
+          <p v-if="!carrito.idAlmacen" class="payment-note mb-0">
+            <i class="pi pi-info-circle me-1"></i>Elige una sucursal para habilitar el pago en efectivo.
           </p>
         </div>
-
-        <p v-if="!carrito.idAlmacen" class="payment-note mb-0">
-          <i class="pi pi-info-circle me-1"></i>Elige una sucursal para habilitar el pago en efectivo.
-        </p>
       </div>
 
       <div class="carrito-totals">
-        <div class="carrito-total-row">
-          <span>Productos</span>
-          <span>{{ carrito.unidades }} unidad(es)</span>
-        </div>
-        <div v-if="nombreAlmacen" class="carrito-total-row">
-          <span>Sucursal</span>
-          <span>{{ nombreAlmacen }}</span>
-        </div>
-        <div class="carrito-total-row carrito-total-row--strong mt-2">
+        <div class="carrito-total-row carrito-total-row--strong">
           <span>Total</span>
           <span class="text-brand">{{ formatearMoneda(carrito.total) }}</span>
         </div>

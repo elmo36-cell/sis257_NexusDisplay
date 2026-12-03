@@ -14,11 +14,10 @@ export class JwtStrategy extends PassportStrategy(Strategy, 'jwt') {
     });
   }
 
-  /**
-   * Esto corre después de que passport revisa que el token sea válido.
-   * Busco al usuario de nuevo y me fijo que siga activo; lo que devuelvo acá
-   * queda en req.user y es lo que usan los controllers para saber el rol
-   * y el almacén del que está logueado.
+  /*Esto corre después de que passport revisa que el token sea válido.
+  Busco al usuario de nuevo y me fijo que siga activo; lo que devuelvo acá
+  queda en req.user y es lo que usan los controllers para saber el rol
+  y el almacén del que está logueado.
    */
   async validate(cargaUtil: CargaJwt) {
     const usuario = await this.authService.verificarCargaUtil(cargaUtil);

@@ -34,12 +34,10 @@ export class InventarioAlmacenService {
     return this.repositorioInventarioAlmacen.save(inventario);
   }
 
-  /**
-   * Listado de inventario: el ADMIN ve todas las sucursales y el VENDEDOR solo
-   * el stock del almacén que tiene asignado, así no ve mercadería de tiendas que
-   * no le corresponden. Si el vendedor no tiene sucursal devuelvo vacío en vez
-   * de mostrarle todo el inventario de la empresa.
-   */
+  /*Listado de inventario: el ADMIN ve todas las sucursales y el VENDEDOR solo
+   el stock del almacén que tiene asignado, así no ve mercadería de tiendas que
+   no le corresponden. Si el vendedor no tiene sucursal devuelvo vacío en vez
+   de mostrarle todo el inventario de la empresa*/
   async listar(usuario?: {
     rol?: string;
     idAlmacen?: number | null;

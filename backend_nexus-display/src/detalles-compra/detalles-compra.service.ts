@@ -54,8 +54,8 @@ export class DetallesCompraService {
       (detalleCompra.cantidad * detalleCompra.costoUnitario).toFixed(2),
     );
     const guardado = await this.repositorioDetallesCompra.save(detalleCompra);
-    // Al corregir una línea también cambia el total de la compra, así que lo
-    // vuelvo a sumar con los subtotales guardados.
+    /*Al corregir una línea también cambia el total de la compra, así que lo
+    /vuelvo a sumar con los subtotales guardados*/
     const fila = await this.repositorioDetallesCompra
       .createQueryBuilder('detalle')
       .select('COALESCE(SUM(detalle.subtotal), 0)', 'total')

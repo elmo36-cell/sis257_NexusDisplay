@@ -28,11 +28,9 @@ export class UsuariosService implements OnModuleInit {
     private dataSource: DataSource,
   ) {}
 
-  /**
-   * Al arrancar la API me aseguro de que existan los usuarios de prueba
-   * (admin y vendedor). Si ya existen no los piso: solo les completo
-   * los datos que estén vacíos, así no se pierden las claves ya cambiadas.
-   */
+  /*Al arrancar la API me aseguro de que existan los usuarios de prueba
+   (admin y vendedor). Si ya existen no los piso: solo les completo
+   los datos que estén vacíos, así no se pierden las claves ya cambiadas*/
 async onModuleInit() {
   const usuariosBase = [
     {
@@ -111,17 +109,15 @@ async onModuleInit() {
   }
 }
 
-  /**
-   * Crear usuario interno desde el panel del administrador.
-   * Los clientes se gestionan en /clientes, así que acá solo se aceptan
-   * ADMIN y VENDEDOR. También reviso que no se repita el usuario ni el correo.
-   */
+  /*Crear usuario interno desde el panel del administrador.
+   Los clientes se gestionan en /clientes, así que acá solo se aceptan
+   ADMIN y VENDEDOR. También reviso que no se repita el usuario ni el correo*/
   async crear(
     datosUsuario: CreateUsuarioDto,
     rolCreador?: RolNombre,
   ): Promise<Usuario> {
-    // Solo el admin gestiona cuentas internas; los clientes se dan de alta en
-    // su propio módulo (/clientes), no como usuarios.
+    /*Solo el admin gestiona cuentas internas; los clientes se dan de alta en
+    su propio módulo (/clientes), no como usuarios*/
     if (rolCreador !== RolNombre.ADMIN) {
       throw new ForbiddenException(
         'Solo el administrador puede crear cuentas de usuario. Los clientes se registran desde el módulo Clientes.',
@@ -160,14 +156,12 @@ async onModuleInit() {
     return respuesta as Usuario;
   }
 
-  /**
-   * Registro de un cliente nuevo desde la web (sin sesión).
-   * Primero reviso si ya existe el usuario o el correo y devuelvo un 409.
-   * El rol siempre es CLIENTE y el id_rol lo saco del enum; la clave la
-   * encripta sola la entidad antes de guardar.
-   * El catch del código 23505 es por si dos personas se registran al mismo
-   * tiempo con el mismo usuario: ahí responde la restricción UNIQUE de Postgres.
-   */
+  /*Registro de un cliente nuevo desde la web (sin sesión).
+   Primero reviso si ya existe el usuario o el correo y devuelvo un 409.
+   El rol siempre es CLIENTE y el id_rol lo saco del enum; la clave la
+   encripta sola la entidad antes de guardar.
+   El catch del código 23505 es por si dos personas se registran al mismo
+   tiempo con el mismo usuario: ahí responde la restricción UNIQUE de Postgres*/
 
   async registrarCliente(dto: RegistroClienteDto) {
     const usuarioExistente = await this.repositorioUsuarios.findOne({
@@ -236,15 +230,13 @@ async onModuleInit() {
     });
   }
   async listar(): Promise<Usuario[]> {
-    // La lista de cuentas es solo para el panel del administrador; los clientes
-    // se consultan desde /clientes.
+    /*La lista de cuentas es solo para el panel del administrador; los clientes
+    se consultan desde /clientes*/
     return this.repositorioUsuarios.find({ order: { id: 'ASC' } });
   }
 
-  /**
-   * Devuelvo solo los vendedores y admins activos con su contacto, para
-   * mostrarlos en el catálogo. No mando la clave ni datos de más.
-   */
+  /*Devuelvo solo los vendedores y admins activos con su contacto, para
+   mostrarlos en el catálogo. No mando la clave ni datos de más*/
   async obtenerContactosVendedores() {
     const usuarios = await this.repositorioUsuarios.find({
       where: { activo: true },
@@ -270,10 +262,8 @@ async onModuleInit() {
     return usuario;
   }
 
-  /**
-   * Traigo el usuario para el login. Pido la clave a mano porque en la entidad
-   * está con select:false, o sea que no viene en las consultas normales.
-   */
+  /*Traigo el usuario para el login. Pido la clave a mano porque en la entidad
+   está con select:false, o sea que no viene en las consultas normales*/
   async validarUsuario(nombreUsuario: string): Promise<Usuario | null> {
     return this.repositorioUsuarios
       .createQueryBuilder('usuario')

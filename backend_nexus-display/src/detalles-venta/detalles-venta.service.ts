@@ -65,8 +65,8 @@ export class DetallesVentaService {
   ): Promise<DetalleVenta> {
     const detalle = await this.obtenerPorId(id);
     Object.assign(detalle, datosDetalleVenta);
-    // Si corrigen la cantidad o el precio, el subtotal de la línea y el total de
-    // la venta tienen que cambiar con ella.
+    /*Si corrigen la cantidad o el precio, el subtotal de la línea y el total de
+    la venta tienen que cambiar con ella*/
     detalle.subtotal = Number(
       (Number(detalle.cantidad) * Number(detalle.precioUnitario)).toFixed(2),
     );

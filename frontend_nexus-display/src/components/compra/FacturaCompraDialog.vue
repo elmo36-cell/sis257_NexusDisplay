@@ -39,10 +39,7 @@ const totalUnidades = computed(() =>
   (props.compra?.detalles ?? []).reduce((acc, detalle) => acc + Number(detalle.cantidad || 0), 0),
 )
 
-/**
- * Guardo la fecha corregida. Es lo único editable de la compra al proveedor,
- * por eso el PATCH manda solo ese campo.
- */
+/** El PATCH manda solo la fecha, lo único editable de la compra. */
 async function guardarFecha() {
   if (!props.compra?.id || !fechaEditable.value) {
     notify.warn('Selecciona una fecha válida para la compra')

@@ -5,12 +5,7 @@ import { generarPatronQr } from '@/helpers/qr'
 import type { TipoPago } from '@/models/venta'
 import { computed, ref, useId, watch } from 'vue'
 
-/**
- * Panel de cobro que comparten la venta en mostrador y la compra a proveedor.
- * Recibe el método de pago y el total, y muestra lo que necesita el cajero:
- * el vuelto del efectivo, el QR para escanear o las cuentas para transferir.
- * Reutilizo las clases de cobro de app.css para que se vea igual que el carrito.
- */
+/** Panel de cobro compartido por la venta y la compra. */
 const props = defineProps<{
   tipoPago: TipoPago
   total: number

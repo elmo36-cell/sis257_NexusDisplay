@@ -1,5 +1,5 @@
-import { ApiProperty } from "@nestjs/swagger";
-import { IsInt, IsNotEmpty, IsNumber, IsPositive, Min } from "class-validator";
+import { ApiProperty } from '@nestjs/swagger';
+import { IsInt, IsNotEmpty, IsNumber, IsPositive, Min } from 'class-validator';
 
 export class CreateDetalleCompraDto {
   @ApiProperty({ example: 1 })
@@ -25,5 +25,4 @@ export class CreateDetalleCompraDto {
   @IsNumber({}, { message: 'El costo unitario debe ser un número válido' })
   @Min(0, { message: 'El costo unitario no puede ser negativo' })
   readonly costoUnitario: number;
-
 }

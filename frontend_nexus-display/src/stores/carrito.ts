@@ -27,21 +27,14 @@ const CLAVE_ALMACENAMIENTO = 'nexus.carrito.v1'
 const CANTIDAD_MAXIMA_POR_ARTICULO = 999
 const TIPOS_PAGO: TipoPago[] = ['EFECTIVO', 'QR / YAPE', 'TRANSFERENCIA BANCARIA', 'TARJETA']
 
-/**
- * Paso los métodos de pago viejos a los nombres nuevos ("QR" -> "QR / YAPE",
- * etc.) para que no se rompa un carrito que ya estaba guardado en el navegador.
- */
+/** Adapta los nombres viejos de método de pago para carritos ya guardados. */
 function normalizarTipoPago(valor: unknown): TipoPago {
   if (valor === 'QR') return 'QR / YAPE'
   if (valor === 'TRANSFERENCIA') return 'TRANSFERENCIA BANCARIA'
   return TIPOS_PAGO.includes(valor as TipoPago) ? (valor as TipoPago) : 'TRANSFERENCIA BANCARIA'
 }
 
-/**
- * Leo el carrito guardado en localStorage y reviso que los datos tengan
- * sentido antes de usarlos. Si algo está mal devuelvo null y empiezo con el
- * carrito vacío, en vez de que la página falle.
- */
+/** Devuelve null si el carrito guardado no es válido. */
 function cargarEstado(): EstadoGuardado | null {
   try {
     const crudo = localStorage.getItem(CLAVE_ALMACENAMIENTO)
@@ -142,11 +135,7 @@ export const useCarritoStore = defineStore('carrito', () => {
     return stockPorAlmacen(pantalla, id)
   }
 
-  /**
-   * Agrega un producto al carrito controlando el stock de la sucursal.
-   * Devuelvo un objeto con ok/motivo/disponible para que la vista pueda avisar
-   * si no hay stock o si ya llegó al máximo, sin lanzar una excepción.
-   */
+  /** Respeta el stock y devuelve el resultado sin lanzar excepciones. */
   function agregar(pantalla: Pantalla, cantidad = 1): ResultadoCantidad {
     const limite = disponible(pantalla)
     if (limite <= 0) return { ok: false, motivo: 'SIN_STOCK', disponible: 0 }
@@ -171,10 +160,6 @@ export const useCarritoStore = defineStore('carrito', () => {
     return { ok: true, disponible: limite }
   }
 
-  /**
-   * Suma o resta unidades de un producto. No dejo bajar de 1 ni pasar el stock
-   * que hay en la sucursal elegida.
-   */
   function cambiarCantidad(idPantalla: number, delta: number): ResultadoCantidad {
     const articulo = articulos.value.find((i) => i.pantalla.id === idPantalla)
     if (!articulo) return { ok: false }

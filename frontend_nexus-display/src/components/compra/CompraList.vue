@@ -26,8 +26,6 @@ const detalleVisible = ref(false)
 const compraDetalle = ref<Compra | null>(null)
 const compraFactura = ref<Compra | null>(null)
 const almacenes = ref<Almacen[]>([])
-// Filtro por sucursal: guardo el id del almacén y lo comparo con el almacén de
-// destino que trae cada compra; null significa "todas las sucursales".
 const filtroSucursal = ref<number | null>(null)
 const editorVisible = ref(false)
 const compraEdicion = ref<Compra | null>(null)
@@ -43,7 +41,7 @@ const comprasFiltradas = computed(() =>
   ),
 )
 
-// Pagino las compras de 15 en 15 con los números de página de 10 en 10, como el
+// Pagino las compras de 9 en 9 con los números de página de 10 en 10, como el
 // resto de los listados.
 const { paginaActual, totalPaginas, filasPagina, inicioRango, finRango, paginasBloque, irAPagina, irABloque } =
   usePaginacion(comprasFiltradas)
@@ -110,7 +108,7 @@ defineExpose({ obtenerLista })
         <InputText v-model="busqueda" type="text" placeholder="Buscar por proveedor, almacén o usuario" />
       </InputGroup>
       <Select v-model="filtroSucursal" :options="almacenes" optionLabel="nombre" optionValue="id"
-        placeholder="Filtrar por sucursal" showClear filter class="filtro-sucursal" />
+        placeholder="Filtrar por sucursal" showClear filter class="filtro-sucursal filtro-en-linea" />
     </div>
 
     <div class="table-responsive">
@@ -123,7 +121,7 @@ defineExpose({ obtenerLista })
             <th class="d-none d-md-table-cell">Almacén destino</th>
             <th class="d-none d-lg-table-cell">Registrado por</th>
             <th class="text-end">Total</th>
-            <th class="text-center">Líneas</th>
+            <th class="text-center d-none d-sm-table-cell">Líneas</th>
             <th class="text-center">Acciones</th>
           </tr>
         </thead>
@@ -142,11 +140,13 @@ defineExpose({ obtenerLista })
               <td class="d-none d-md-table-cell">{{ compra.almacen?.nombre || '—' }}</td>
               <td class="d-none d-lg-table-cell">{{ compra.usuario?.nombreUsuario || '—' }}</td>
               <td class="text-end cell-strong">{{ formatearMoneda(compra.total) }}</td>
-              <td class="text-center">
+              <td class="text-center d-none d-sm-table-cell">
                 <Button icon="pi pi-eye" severity="secondary" text aria-label="Ver líneas de la compra"
                   title="Ver líneas de la compra" @click="abrirDetalles(compra)" />
               </td>
               <td class="text-center text-nowrap">
+                <Button class="d-sm-none" icon="pi pi-eye" severity="secondary" text
+                  aria-label="Ver líneas de la compra" title="Ver líneas de la compra" @click="abrirDetalles(compra)" />
                 <Button v-if="sesion.esAdmin" icon="pi pi-pencil" severity="secondary" text
                   aria-label="Editar compra" title="Editar compra" @click="abrirEdicion(compra)" />
                 <Button icon="pi pi-file-pdf" severity="secondary" text aria-label="Ver factura de compra"
@@ -201,10 +201,12 @@ defineExpose({ obtenerLista })
 
 <style scoped>
 .buscador-compras {
+  flex: 1 1 18rem;
   max-width: 28rem;
 }
 
 .filtro-sucursal {
-  min-width: 14rem;
+  flex: 0 0 auto;
+  min-width: 12rem;
 }
 </style>

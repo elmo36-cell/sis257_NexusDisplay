@@ -59,25 +59,30 @@ defineExpose({ obtenerLista })
     </div>
 
     <div class="table-responsive">
-      <table class="table table-hover align-middle bg-white shadow-sm rounded">
-        <thead class="table-dark">
+      <table class="table align-middle">
+        <thead>
           <tr>
-            <th>Nro.</th>
+            <th class="d-none d-sm-table-cell">Nro.</th>
             <th>Nombre del Almacén</th>
-            <th>Dirección</th>
-            <th v-if="sesion.rol === 'ADMIN'">Teléfono</th>
+            <th class="d-none d-md-table-cell">Dirección</th>
+            <th v-if="sesion.rol === 'ADMIN'" class="d-none d-lg-table-cell">Teléfono</th>
             <th v-if="sesion.rol === 'ADMIN'">Acciones</th>
           </tr>
         </thead>
         <tbody>
           <tr v-for="(almacen, indice) in almacenesFiltrados" :key="almacen.id">
-            <td>{{ indice + 1 }}</td>
-            <td class="fw-bold text-dark">{{ almacen.nombre }}</td>
-            <td>{{ almacen.direccion }}</td>
-            <td v-if="sesion.rol === 'ADMIN'">{{ almacen.telefono || 'Sin teléfono' }}</td>
-            <td v-if="sesion.rol === 'ADMIN'">
-              <Button label="Editar" text @click="emitirEdicion(almacen)" />
-              <Button label="Eliminar" text severity="danger" @click="mostrarEliminarConfirm(almacen)" />
+            <td class="d-none d-sm-table-cell">{{ indice + 1 }}</td>
+            <td class="fw-bold text-dark">
+              {{ almacen.nombre }}
+              <div class="cell-muted d-md-none">{{ almacen.direccion }}</div>
+            </td>
+            <td class="d-none d-md-table-cell">{{ almacen.direccion }}</td>
+            <td v-if="sesion.rol === 'ADMIN'" class="d-none d-lg-table-cell">{{ almacen.telefono || 'Sin teléfono' }}</td>
+            <td v-if="sesion.rol === 'ADMIN'" class="text-nowrap">
+              <Button icon="pi pi-pencil" aria-label="Editar almacén" title="Editar almacén" text
+                @click="emitirEdicion(almacen)" />
+              <Button icon="pi pi-trash" aria-label="Eliminar almacén" title="Eliminar almacén" text
+                severity="danger" @click="mostrarEliminarConfirm(almacen)" />
             </td>
           </tr>
           <tr v-if="!almacenesFiltrados.length">

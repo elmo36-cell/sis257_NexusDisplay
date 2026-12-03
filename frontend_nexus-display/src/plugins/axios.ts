@@ -11,11 +11,7 @@ const clienteApi: AxiosInstance = Axios.create({
   timeout: TIEMPO_ESPERA_MS,
 })
 
-/**
- * Antes de cada petición le pego el token guardado en el header Authorization,
- * así no tengo que repetir esa línea en cada vista. Si no hay token (visitante),
- * me aseguro de que no quede un header viejo.
- */
+/** Adjunta el token; sin token quita el header viejo. */
 clienteApi.interceptors.request.use((config) => {
   const token = obtenerTokenDeSesion()
   if (token) {
@@ -29,11 +25,7 @@ clienteApi.interceptors.request.use((config) => {
   return config
 })
 
-/**
- * Si el backend responde 401 (token vencido o inválido) aviso con un evento para
- * que la app cierre la sesión y mande al login. El login se excluye porque ahí
- * el 401 significa clave incorrecta, no sesión vencida.
- */
+/** Ante un 401 (salvo login) emite el evento de sesión vencida. */
 clienteApi.interceptors.response.use(
   (response) => response,
   (error) => {

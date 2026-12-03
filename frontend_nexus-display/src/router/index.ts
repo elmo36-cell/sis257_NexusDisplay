@@ -122,14 +122,7 @@ const router = createRouter({
   ],
 })
 
-/**
- * Control de navegación:
- * - Las rutas públicas (home, login, registro, 404) se pueden ver sin sesión.
- * - Las privadas, si no hay token, mandan a /login y guardo la ruta en
- *   rutaRetorno para volver ahí después de entrar.
- * - Si la ruta pide ciertos roles y el usuario no los tiene, lo mando a su
- *   página de inicio. Igual la seguridad de verdad está en el backend.
- */
+/** Públicas libres; privadas exigen token y rol permitido. */
 router.beforeEach((to) => {
   const sesion = useSesionStore()
   const token = obtenerTokenDeSesion()

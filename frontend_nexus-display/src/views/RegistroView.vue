@@ -23,12 +23,6 @@ const verClave = ref(false)
 const cargando = ref(false)
 const mensajeError = ref('')
 
-/**
- * Reviso el formulario antes de enviarlo: nombre y primer apellido
- * obligatorios, CI / NIT obligatorio (con eso se emite la factura), usuario
- * de 3 letras o más, correo, clave de 6 o más y que las dos claves
- * coincidan. Igual el backend valida todo otra vez.
- */
 const puedeEnviar = computed(
   () =>
     nombre.value.trim().length > 0 &&
@@ -41,11 +35,7 @@ const puedeEnviar = computed(
     !cargando.value,
 )
 
-/**
- * Mando el registro a la API. Si sale bien, el store guarda la sesión y, si
- * el usuario venía del carrito, se lo vuelvo a abrir para que pague.
- * Si el correo o el usuario ya existen (409) muestro ese mensaje.
- */
+/** Registra al usuario y reabre el carrito si venía de ahí. */
 async function onSubmit() {
   if (!puedeEnviar.value) return
   mensajeError.value = ''

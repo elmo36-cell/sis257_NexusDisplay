@@ -9,8 +9,6 @@ import {
   IsPositive,
   IsString,
   MaxLength,
-  Min,
-  MinLength,
 } from 'class-validator';
 
 export class CreatePantallaDto {
@@ -35,7 +33,6 @@ export class CreatePantallaDto {
   @ApiProperty({ example: 'Pantalla OLED para iPhone 14 Pro' })
   @IsNotEmpty({ message: 'El nombre es obligatorio' })
   @IsString({ message: 'El nombre debe ser de tipo cadena' })
-  //@MinLength(3, { message: 'El nombre debe tener al menos 3 caracteres' })
   @MaxLength(120, { message: 'El nombre no puede tener más de 120 caracteres' })
   @Transform(({ value }): string | undefined =>
     typeof value == 'string' ? value.trim() : value,

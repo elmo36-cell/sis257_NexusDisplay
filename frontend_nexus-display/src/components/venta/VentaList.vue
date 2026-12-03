@@ -32,7 +32,11 @@ const etiquetasPago: Record<string, string> = {
 }
 
 const puedeFacturar = computed(() => sesion.rol === 'ADMIN' || sesion.rol === 'VENDEDOR')
-const columnas = computed(() => (puedeFacturar.value ? 8 : 7))
+// El vendedor no ve la columna Sucursal (solo la suya), así que tiene una menos.
+const columnas = computed(() => {
+  if (!puedeFacturar.value) return 7
+  return sesion.rol === 'VENDEDOR' ? 7 : 8
+})
 
 const ventasVisibles = computed(() =>
   ventas.value.filter((venta) =>
@@ -45,7 +49,7 @@ const ventasVisibles = computed(() =>
   ),
 )
 
-// La tabla puede tener cientos de ventas, así que la pagino de 15 en 15 para que
+// La tabla puede tener cientos de ventas, así que la pagino de 9 en 9 para que
 // no se sature la vista. Los filtros de búsqueda se respetan porque pagino la
 // lista ya filtrada.
 const { paginaActual, totalPaginas, filasPagina, inicioRango, finRango, paginasBloque, irAPagina, irABloque } =
@@ -125,10 +129,10 @@ defineExpose({ obtenerLista })
             <th>Venta</th>
             <th class="d-none d-sm-table-cell">Fecha</th>
             <th>Cliente</th>
-            <th class="d-none d-md-table-cell">Sucursal</th>
+            <th v-if="sesion.rol !== 'VENDEDOR'" class="d-none d-md-table-cell">Sucursal</th>
             <th class="d-none d-lg-table-cell">Pago</th>
             <th class="text-end">Total</th>
-            <th class="text-center">Líneas</th>
+            <th class="text-center" :class="{ 'd-none d-sm-table-cell': puedeFacturar }">Líneas</th>
             <th v-if="puedeFacturar" class="text-center">Acciones</th>
           </tr>
         </thead>
@@ -143,11 +147,8 @@ defineExpose({ obtenerLista })
               <td>
                 <div class="cell-strong">{{ venta.cliente?.nombre || 'S/N' }}</div>
                 <div class="cell-muted">{{ venta.cliente?.ci || '—' }}</div>
-                <div class="cell-muted d-md-none">
-                  <i class="pi pi-building me-1"></i>{{ venta.almacen?.nombre || 'Sucursal no registrada' }}
-                </div>
               </td>
-              <td class="d-none d-md-table-cell">
+              <td v-if="sesion.rol !== 'VENDEDOR'" class="d-none d-md-table-cell">
                 <span class="badge bg-light text-dark border">
                   <i class="pi pi-building me-1"></i>{{ venta.almacen?.nombre || '—' }}
                 </span>
@@ -156,11 +157,13 @@ defineExpose({ obtenerLista })
                 <span class="badge bg-info text-dark">{{ etiquetaPago(venta) }}</span>
               </td>
               <td class="text-end cell-strong">{{ formatearMoneda(venta.total) }}</td>
-              <td class="text-center">
+              <td class="text-center" :class="{ 'd-none d-sm-table-cell': puedeFacturar }">
                 <Button icon="pi pi-eye" severity="secondary" text aria-label="Ver líneas de la venta"
                   title="Ver líneas de la venta" @click="abrirDetalles(venta)" />
               </td>
               <td v-if="puedeFacturar" class="text-center text-nowrap">
+                <Button class="d-sm-none" icon="pi pi-eye" severity="secondary" text
+                  aria-label="Ver líneas de la venta" title="Ver líneas de la venta" @click="abrirDetalles(venta)" />
                 <Button icon="pi pi-file-pdf" severity="secondary" text aria-label="Generar factura"
                   title="Generar factura" @click="abrirFactura(venta)" />
                 <Button v-if="sesion.esAdmin" icon="pi pi-trash" severity="danger" text aria-label="Anular venta"

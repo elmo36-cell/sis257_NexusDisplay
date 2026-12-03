@@ -60,20 +60,19 @@ defineExpose({ obtenerLista })
     <div class="table-responsive">
       <table class="w-full border-collapse">
         <thead>
-          <tr class="surface-200 text-left">
-            <th class="p-2">Nro.</th>
-            <th class="p-2">Nombre</th>
-            <th class="p-2">Descripción</th>
-            <th class="p-2">Acciones</th>
+          <tr class="text-left">
+            <th class="d-none d-sm-table-cell">Nro.</th>
+            <th>Nombre</th>
+            <th class="d-none d-md-table-cell">Descripción</th>
+            <th>Acciones</th>
           </tr>
         </thead>
         <tbody>
-          <tr v-for="(categoria, indice) in categoriasFiltradas" :key="categoria.id"
-            class="border-bottom-1 surface-border">
-            <td class="p-2">{{ indice + 1 }}</td>
-            <td class="p-2 font-semibold">{{ categoria.nombre }}</td>
-            <td class="p-2">{{ categoria.descripcion }}</td>
-            <td class="p-2">
+          <tr v-for="(categoria, indice) in categoriasFiltradas" :key="categoria.id">
+            <td class="d-none d-sm-table-cell">{{ indice + 1 }}</td>
+            <td class="font-semibold">{{ categoria.nombre }}</td>
+            <td class="d-none d-md-table-cell">{{ categoria.descripcion }}</td>
+            <td>
               <Button icon="pi pi-pencil" aria-label="Editar" text @click="emitirEdicion(categoria)" />
               <Button icon="pi pi-trash" aria-label="Eliminar" text severity="danger"
                 @click="mostrarEliminarConfirm(categoria)" />

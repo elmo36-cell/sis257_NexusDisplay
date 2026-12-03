@@ -44,11 +44,9 @@ export class ClientesService {
     });
   }
 
-  /**
-   * Devuelvo solo el cliente vinculado a la cuenta autenticada. Lo usa el POS
-   * cuando entra un usuario CLIENTE: necesita sus datos para la venta, pero no
-   * debe ver la cartera completa.
-   */
+  /*Devuelvo solo el cliente vinculado a la cuenta autenticada. Lo usa el POS
+   cuando entra un usuario CLIENTE: necesita sus datos para la venta, pero no
+   debe ver la cartera completa.*/
   async buscarPorUsuario(idUsuario: number) {
     const cliente = await this.clienteRepository.findOne({
       where: { usuario: { id: idUsuario } },

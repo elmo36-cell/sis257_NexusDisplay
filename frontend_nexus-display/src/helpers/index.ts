@@ -84,11 +84,7 @@ export function formatearFecha(valor: string | Date | null | undefined): string 
   })
 }
 
-/**
- * Pasa una fecha ISO al formato que espera un <input type="datetime-local">
- * (aaaa-mm-ddThh:mm) en hora local. Con toISOString la fecha se correría por la
- * zona horaria, así que le resto el desfase antes de cortarla.
- */
+/** Pasa una fecha ISO al formato de <input type="datetime-local">. */
 export function aFechaLocal(valor?: string | Date | null): string {
   if (!valor) return ''
   const fecha = valor instanceof Date ? valor : new Date(valor)

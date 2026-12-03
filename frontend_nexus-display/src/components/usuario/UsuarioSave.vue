@@ -41,11 +41,7 @@ const dialogoVisible = computed({
   },
 })
 
-/**
- * Copio al formulario los datos del usuario que se va a editar. La clave no
- * viene de la API (está oculta por seguridad), así que ese campo queda vacío y
- * solo se manda si escriben una nueva.
- */
+/** Copia los datos a editar; la clave queda vacía y solo se envía si la cambian. */
 function rellenarFormulario(datos: Usuario) {
   usuario.value = {
     ...datos,

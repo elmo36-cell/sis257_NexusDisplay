@@ -1,9 +1,6 @@
 import type { TipoPago } from '@/models/venta'
 
-/**
- * Configuración de cobros de Nexus Display.
- * Reemplaza cuentas y titulares por los datos reales del negocio.
- */
+/** Cuentas y titulares de ejemplo: reemplázalos por los del negocio. */
 
 export interface OpcionTransferencia {
   id: string

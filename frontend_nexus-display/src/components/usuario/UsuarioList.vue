@@ -38,7 +38,7 @@ const usuariosFiltrados = computed(() =>
   ),
 )
 
-// La lista de usuarios puede ser larga, así que la pagino: 15 filas por página
+// La lista de usuarios puede ser larga, así que la pagino: 9 filas por página
 // y los números de página de 10 en 10. El composable hace la cuenta del rango
 // que estoy mostrando para el texto "Mostrando X–Y de Z".
 const { paginaActual, totalPaginas, filasPagina, inicioRango, finRango, paginasBloque, irAPagina, irABloque } =
@@ -102,43 +102,37 @@ defineExpose({ obtenerLista })
 
 <template>
   <div>
-    <div class="row g-3 mt-2 mb-3">
-      <div class="col-12 col-md-5">
-        <InputText v-model="busqueda" type="text" placeholder="Buscar por nombre, usuario, correo o teléfono..."
-          class="w-100" />
-      </div>
-      <div class="col-12 col-md-3">
-        <Select v-model="filtroRol" :options="opcionesFiltroRol" optionLabel="label" optionValue="value"
-          placeholder="Filtrar por Rol" showClear class="w-100" />
-      </div>
-      <div class="col-12 col-md-4">
-        <Select v-model="filtroSucursal" :options="almacenes" optionLabel="nombre" optionValue="id"
-          placeholder="Filtrar por sucursal" showClear filter class="w-100" />
-      </div>
+    <div class="d-flex flex-wrap gap-2 align-articulos-center mt-3 mb-3">
+      <InputText v-model="busqueda" type="text" placeholder="Buscar por nombre, usuario, correo o teléfono..."
+        class="buscador-usuarios" />
+      <Select v-model="filtroRol" :options="opcionesFiltroRol" optionLabel="label" optionValue="value"
+        placeholder="Filtrar por Rol" showClear class="filtro-usuarios filtro-en-linea" />
+      <Select v-model="filtroSucursal" :options="almacenes" optionLabel="nombre" optionValue="id"
+        placeholder="Filtrar por sucursal" showClear filter class="filtro-usuarios filtro-en-linea" />
     </div>
 
     <div class="table-responsive">
-      <table class="table table-hover align-middle bg-white shadow-sm rounded">
-        <thead class="table-dark">
+      <table class="table align-middle">
+        <thead>
           <tr>
-            <th>Nro.</th>
+            <th class="d-none d-md-table-cell">Nro.</th>
             <th>Nombre de Usuario</th>
-            <th>Nombre completo</th>
-            <th>Correo Electrónico</th>
-            <th>Teléfono / Celular</th>
+            <th class="d-none d-md-table-cell">Nombre completo</th>
+            <th class="d-none d-lg-table-cell">Correo Electrónico</th>
+            <th class="d-none d-lg-table-cell">Teléfono / Celular</th>
             <th>Rol</th>
-            <th>Sucursal</th>
+            <th class="d-none d-md-table-cell">Sucursal</th>
             <th>Estado</th>
             <th>Acciones</th>
           </tr>
         </thead>
         <tbody>
           <tr v-for="(u, indice) in filasPagina" :key="u.id">
-            <td>{{ inicioRango + indice }}</td>
+            <td class="d-none d-md-table-cell">{{ inicioRango + indice }}</td>
             <td class="fw-bold text-dark">{{ u.nombreUsuario }}</td>
-            <td>{{ nombreCompleto(u) || 'Sin registrar' }}</td>
-            <td>{{ u.correo }}</td>
-            <td>{{ u.telefono || 'Sin registrar' }}</td>
+            <td class="d-none d-md-table-cell">{{ nombreCompleto(u) || 'Sin registrar' }}</td>
+            <td class="d-none d-lg-table-cell">{{ u.correo }}</td>
+            <td class="d-none d-lg-table-cell">{{ u.telefono || 'Sin registrar' }}</td>
             <td>
               <span class="badge px-3 py-2" :class="{
                 'bg-primary text-white': u.rol === 'ADMIN',
@@ -147,7 +141,7 @@ defineExpose({ obtenerLista })
                 {{ u.rol }}
               </span>
             </td>
-            <td>
+            <td class="d-none d-md-table-cell">
               <span v-if="u.idAlmacen" class="badge bg-light text-dark border">
                 <i class="pi pi-building me-1"></i>{{ nombreAlmacen(u.idAlmacen) }}
               </span>
@@ -159,8 +153,10 @@ defineExpose({ obtenerLista })
               </span>
             </td>
             <td>
-              <Button label="Editar" text @click="emitirEdicion(u)" />
-              <Button label="Eliminar" text severity="danger" @click="mostrarEliminarConfirm(u)" />
+              <Button icon="pi pi-pencil" severity="secondary" text aria-label="Editar usuario"
+                title="Editar usuario" @click="emitirEdicion(u)" />
+              <Button icon="pi pi-trash" severity="danger" text aria-label="Eliminar usuario"
+                title="Eliminar usuario" @click="mostrarEliminarConfirm(u)" />
             </td>
           </tr>
           <tr v-if="!usuariosFiltrados.length">
@@ -186,3 +182,15 @@ defineExpose({ obtenerLista })
     </Dialog>
   </div>
 </template>
+
+<style scoped>
+.buscador-usuarios {
+  flex: 1 1 18rem;
+  max-width: 28rem;
+}
+
+.filtro-usuarios {
+  flex: 0 0 auto;
+  min-width: 12rem;
+}
+</style>

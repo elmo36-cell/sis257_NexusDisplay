@@ -110,10 +110,6 @@ defineExpose({ obtenerLista })
         Un administrador debe asignarte una sucursal para que puedas ver y registrar ventas.
       </div>
     </div>
-    <div v-else-if="sesion.rol === 'VENDEDOR'" class="branch-scope-note">
-      <i class="pi pi-building"></i>
-      Mostrando únicamente las ventas de tu sucursal.
-    </div>
 
     <div class="col-12 col-md-6 pl-0 mt-3 mb-3">
       <InputGroup>

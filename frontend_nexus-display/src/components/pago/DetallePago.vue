@@ -10,18 +10,19 @@ const props = defineProps<{
   tipoPago: TipoPago
   total: number
   notaEfectivo?: string
+  // La cuenta la elige el formulario que cobra, así queda junto al método de pago.
+  opcionTransferencia?: string
 }>()
 
 const idRecibido = useId()
 const recibido = ref<number | null>(null)
-const opcionTransferencia = ref(OPCIONES_TRANSFERENCIA[0]?.id ?? '')
 const qrConfirmado = ref(false)
 
 const qrCeldas = computed(() => generarPatronQr())
 
 const transferenciaSeleccionada = computed(
   () =>
-    OPCIONES_TRANSFERENCIA.find((opcion) => opcion.id === opcionTransferencia.value) ??
+    OPCIONES_TRANSFERENCIA.find((opcion) => opcion.id === props.opcionTransferencia) ??
     OPCIONES_TRANSFERENCIA[0],
 )
 
@@ -75,13 +76,6 @@ defineExpose({ cambio, reiniciar })
 
   <!-- Transferencia: opciones de cuenta del negocio -->
   <div v-else-if="tipoPago === 'TRANSFERENCIA BANCARIA'" class="payment-panel">
-    <label class="payment-panel__label" :for="`${idRecibido}-cuenta`">Cuenta de destino</label>
-    <select :id="`${idRecibido}-cuenta`" v-model="opcionTransferencia" class="form-select form-select-sm">
-      <option v-for="opcion in OPCIONES_TRANSFERENCIA" :key="opcion.id" :value="opcion.id">
-        {{ opcion.banco }}
-      </option>
-    </select>
-
     <div v-if="transferenciaSeleccionada" class="payment-account">
       <div><span>Cuenta</span><strong>{{ transferenciaSeleccionada.cuenta }}</strong></div>
       <div><span>Titular</span><strong>{{ transferenciaSeleccionada.titular }}</strong></div>

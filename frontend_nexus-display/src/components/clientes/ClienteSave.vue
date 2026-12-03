@@ -113,7 +113,7 @@ async function guardar() {
     :header="modoEdicion ? 'Editar cliente' : 'Registrar cliente'"
   >
     <form @submit.prevent="guardar" class="formulario-cliente">
-      <div class="campo campo--full">
+      <div class="campo">
         <label for="nombre">Nombre completo *</label>
 
         <InputText
@@ -148,7 +148,7 @@ async function guardar() {
         />
       </div>
 
-      <div class="campo campo--full">
+      <div class="campo">
         <label for="direccion">Dirección</label>
 
         <InputText

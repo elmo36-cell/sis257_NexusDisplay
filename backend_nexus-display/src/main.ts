@@ -8,6 +8,11 @@ async function bootstrap() {
 
   app.useGlobalPipes(new ValidationPipe({ transform: true, whitelist: true }));
   app.setGlobalPrefix('api');
+
+  /*La raíz del backend no es una página de la app: redirijo a la
+   documentación para que el enlace del servicio no muestre "Cannot GET /".
+   La app (Vue) va como Static Site, en otra URL.*/
+  app.getHttpAdapter().get('/', (_req: any, res: any) => res.redirect('/api'));
   app.enableVersioning({ type: VersioningType.URI, defaultVersion: '1' });
   app.enableCors();
 

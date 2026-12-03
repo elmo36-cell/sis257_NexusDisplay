@@ -3,22 +3,10 @@ import type { Compra } from '@/models/compra'
 import type { Proveedor } from '@/models/proveedor'
 import type { Almacen } from '@/models/almacen'
 import type { Pantalla } from '@/models/pantalla'
-import type { TipoPago } from '@/models/venta'
-import DetallePago from '@/components/pago/DetallePago.vue'
 import clienteApi from '@/plugins/axios'
-import { METODOS_PAGO } from '@/config/pagos'
-import { aFechaLocal, formatearMoneda } from '@/helpers'
-import { coincideBusqueda } from '@/helpers/busqueda'
+import { aFechaLocal } from '@/helpers'
 import { mensajeDeError, notify } from '@/helpers/notificaciones'
-import {
-  Button,
-  Dialog,
-  InputGroup,
-  InputGroupAddon,
-  InputNumber,
-  InputText,
-  Select,
-} from 'primevue'
+import { Button, Dialog, InputNumber, Select } from 'primevue'
 import { computed, ref, watch } from 'vue'
 
 const props = defineProps({
@@ -43,10 +31,6 @@ const costoUnitario = ref<number>(100)
 // Solo en edición: la fecha del documento se puede corregir, porque el backend
 // la guarda como fecha de la compra.
 const fecha = ref('')
-// Forma de pago al proveedor: la uso al registrar la compra (en edición solo
-// corrijo datos, no cobros) y la reinicio con el resto del formulario.
-const tipoPago = ref<TipoPago>('EFECTIVO')
-const panelPago = ref<InstanceType<typeof DetallePago> | null>(null)
 
 const detalles = ref<
   {
@@ -56,27 +40,6 @@ const detalles = ref<
     costoUnitario: number
   }[]
 >([])
-
-// Buscador de pantallas igual al de la venta: filtro por nombre, código SKU,
-// marca y modelo para encontrar el producto sin recorrer el catálogo entero.
-const busquedaPantalla = ref('')
-const pantallasFiltradas = computed(() =>
-  pantallas.value.filter((pantalla) =>
-    coincideBusqueda(busquedaPantalla.value, [
-      pantalla.nombre,
-      pantalla.codigo,
-      pantalla.modelo?.nombre,
-      pantalla.modelo?.marca?.nombre,
-    ]),
-  ),
-)
-
-// Si la pantalla elegida deja de aparecer entre los resultados, paso a la
-// primera coincidencia para que el selector no muestre un id oculto.
-watch(busquedaPantalla, () => {
-  const sigueVisible = pantallasFiltradas.value.some((p) => p.id === idPantalla.value)
-  if (!sigueVisible) idPantalla.value = pantallasFiltradas.value[0]?.id ?? null
-})
 
 const dialogoVisible = computed({
   get: () => props.mostrar,
@@ -112,9 +75,6 @@ function reiniciarFormulario() {
   idAlmacen.value = almacenes.value[0]?.id ?? null
   idPantalla.value = pantallas.value[0]?.id ?? null
   fecha.value = ''
-  tipoPago.value = 'EFECTIVO'
-  panelPago.value?.reiniciar()
-  busquedaPantalla.value = ''
   detalles.value = []
   cantidad.value = 1
   costoUnitario.value = 100
@@ -127,9 +87,6 @@ function cargarCompra(compra: Compra) {
   idAlmacen.value = compra.almacen?.id ?? null
   idPantalla.value = pantallas.value[0]?.id ?? null
   fecha.value = aFechaLocal(compra.fecha)
-  tipoPago.value = 'EFECTIVO'
-  panelPago.value?.reiniciar()
-  busquedaPantalla.value = ''
   cantidad.value = 1
   costoUnitario.value = 100
   detalles.value = (compra.detalles ?? []).map((detalle) => ({
@@ -236,12 +193,7 @@ async function guardarCambios() {
       notify.success('Compra actualizada y stock corregido')
     } else {
       await clienteApi.post('compras', cuerpo)
-      // Leo el vuelto antes de vaciar el detalle, que reinicia el panel.
-      const cambio = panelPago.value?.cambio ?? 0
       notify.success('Compra registrada y stock actualizado exitosamente')
-      if (tipoPago.value === 'EFECTIVO' && cambio > 0) {
-        notify.info(`Cambio a devolver: ${formatearMoneda(cambio)}`)
-      }
     }
     emit('guardar')
     dialogoVisible.value = false
@@ -296,30 +248,17 @@ async function guardarCambios() {
         <small class="text-muted">Si cambias la sucursal, el stock se mueve con la compra.</small>
       </div>
 
-      <!-- Buscador de productos: filtra la lista antes de elegir la pantalla -->
-      <div>
-        <label class="fw-semibold d-block mb-1">Buscar pantalla</label>
-        <InputGroup>
-          <InputGroupAddon><i class="pi pi-search"></i></InputGroupAddon>
-          <InputText
-            v-model="busquedaPantalla"
-            type="text"
-            placeholder="Buscar por nombre, código SKU, marca o modelo"
-          />
-        </InputGroup>
-        <small v-if="busquedaPantalla.trim()" class="text-muted">
-          {{ pantallasFiltradas.length }} de {{ pantallas.length }} pantallas
-        </small>
-      </div>
-
       <div class="row g-2 align-articulos-end">
         <div class="col-12 col-md-5">
           <label class="fw-semibold d-block mb-1">Pantalla</label>
           <Select
             v-model="idPantalla"
-            :options="pantallasFiltradas"
+            :options="pantallas"
             optionLabel="nombre"
             optionValue="id"
+            :filter="true"
+            :filterFields="['nombre', 'codigo', 'modelo.nombre', 'modelo.marca.nombre']"
+            filterPlaceholder="Nombre, código SKU, marca o modelo"
             placeholder="Seleccione pantalla"
             class="w-100"
           >
@@ -333,9 +272,6 @@ async function guardarCambios() {
               </div>
             </template>
           </Select>
-          <small v-if="pantallasFiltradas.length === 0" class="text-muted">
-            No se encontraron pantallas con esa búsqueda.
-          </small>
         </div>
         <div class="col-6 col-md-2">
           <label class="fw-semibold d-block mb-1">Cantidad</label>
@@ -410,22 +346,6 @@ async function guardarCambios() {
           />
         </div>
       </div>
-
-      <!-- Forma de pago al proveedor: solo al registrar, no al corregir -->
-      <template v-if="!modoEdicion">
-        <div>
-          <label class="fw-semibold d-block mb-1">Forma de pago al proveedor</label>
-          <Select
-            v-model="tipoPago"
-            :options="METODOS_PAGO"
-            optionLabel="etiqueta"
-            optionValue="valor"
-            class="w-100"
-          />
-        </div>
-
-        <DetallePago ref="panelPago" :tipo-pago="tipoPago" :total="totalCompra" />
-      </template>
 
       <div class="text-end fw-bold fs-5">Total Compra: Bs. {{ totalCompra.toFixed(2) }}</div>
 

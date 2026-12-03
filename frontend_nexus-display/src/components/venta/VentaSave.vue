@@ -6,7 +6,7 @@ import type { TipoPago } from '@/models/venta'
 import DetallePago from '@/components/pago/DetallePago.vue'
 import clienteApi from '@/plugins/axios'
 import { useSesionStore } from '@/stores'
-import { METODOS_PAGO } from '@/config/pagos'
+import { METODOS_PAGO, OPCIONES_TRANSFERENCIA } from '@/config/pagos'
 import { formatearMoneda } from '@/helpers'
 import { coincideBusqueda } from '@/helpers/busqueda'
 import { mensajeDeError, notify } from '@/helpers/notificaciones'
@@ -41,6 +41,9 @@ const nombreCliente = ref('S/N')
 // El NIT / CI arranca vacío: si no se escribe nada, al guardar se manda "0".
 const documentoCliente = ref('')
 const tipoPago = ref<TipoPago>('TRANSFERENCIA BANCARIA')
+// Lo elijo acá para que el método de pago y la cuenta de destino queden en la
+// misma fila; el panel de cobro solo muestra los datos de la cuenta elegida.
+const cuentaDestino = ref(OPCIONES_TRANSFERENCIA[0]?.id ?? '')
 const generarFactura = ref(true)
 
 const almacenBloqueado = computed(() => sesion.rol === 'VENDEDOR' && sesion.tieneSucursal)
@@ -107,27 +110,6 @@ const clientesFiltrados = computed(() =>
 )
 
 const idPantalla = ref<number | null>(null)
-
-// Buscador de productos: filtro la lista que alimenta al selector por nombre,
-// código SKU, marca y modelo para no recorrer el catálogo entero a mano.
-const busquedaPantalla = ref('')
-const pantallasFiltradas = computed(() =>
-  pantallas.value.filter((pantalla) =>
-    coincideBusqueda(busquedaPantalla.value, [
-      pantalla.nombre,
-      pantalla.codigo,
-      pantalla.modelo?.nombre,
-      pantalla.modelo?.marca?.nombre,
-    ]),
-  ),
-)
-
-// Si la pantalla elegida deja de estar entre los resultados, la cambio por la
-// primera coincidencia para que el selector no muestre un id que ya no aparece.
-watch(busquedaPantalla, () => {
-  const sigueVisible = pantallasFiltradas.value.some((p) => p.id === idPantalla.value)
-  if (!sigueVisible) idPantalla.value = pantallasFiltradas.value[0]?.id ?? null
-})
 
 const cantidad = ref<number>(1)
 const detalles = ref<
@@ -235,7 +217,6 @@ watch(
       documentoCliente.value = ''
       limpiarFormularioClienteRapido()
       mostrarFormNuevoCliente.value = false
-      busquedaPantalla.value = ''
       panelPago.value?.reiniciar()
       cantidad.value = 1
       tipoPago.value = 'TRANSFERENCIA BANCARIA'
@@ -414,9 +395,18 @@ async function guardarCambios() {
     notify.warn('Agrega al menos una pantalla a la venta')
     return
   }
-  if (!nombreCliente.value.trim()) {
-    notify.warn('Ingresa el nombre del cliente')
-    return
+  // Con "Cliente registrado" el nombre no se escribe a mano: se elige de la
+  // lista, así que ese es el dato que hay que exigir.
+  if (!esCliente.value) {
+    if (tipoCliente.value === 'REGISTRADO') {
+      if (!idClienteSeleccionado.value) {
+        notify.warn('Elige un cliente de la lista de clientes registrados')
+        return
+      }
+    } else if (!nombreCliente.value.trim()) {
+      notify.warn('Ingresa el nombre del cliente')
+      return
+    }
   }
 
   // Última revisión contra el stock de la sucursal antes de enviar: si otro
@@ -605,15 +595,29 @@ async function guardarCambios() {
           </small>
         </div>
 
-        <!-- Nombre y NIT/CI -->
-        <div class="row g-2">
-          <div class="col-12 col-md-7">
+        <!-- Nombre y NIT/CI: con un cliente registrado ya vienen rellenados
+             desde la lista, así que solo se piden cuando no hay ficha. -->
+        <div
+          v-if="tipoCliente === 'SIN_REGISTRAR' || tipoCliente === 'REGISTRADO' || esCliente"
+          class="row g-2"
+        >
+          <div class="col-7">
             <label class="fw-semibold d-block mb-1 small">Nombre Cliente</label>
-            <InputText v-model="nombreCliente" class="w-100" placeholder="S/N" :disabled="esCliente" />
+            <InputText
+              v-model="nombreCliente"
+              class="w-100"
+              placeholder="S/N"
+              :disabled="esCliente || tipoCliente === 'REGISTRADO'"
+            />
           </div>
-          <div class="col-12 col-md-5">
+          <div class="col-5">
             <label class="fw-semibold d-block mb-1 small">NIT / CI</label>
-            <InputText v-model="documentoCliente" class="w-100" placeholder="NIT / CI" :disabled="esCliente" />
+            <InputText
+              v-model="documentoCliente"
+              class="w-100"
+              placeholder="NIT / CI"
+              :disabled="esCliente || tipoCliente === 'REGISTRADO'"
+            />
           </div>
         </div>
 
@@ -635,31 +639,18 @@ async function guardarCambios() {
         />
       </div>
 
-      <!-- Buscador de productos: filtra la lista antes de elegir la pantalla -->
-      <div>
-        <label class="fw-semibold d-block mb-1">Buscar pantalla</label>
-        <InputGroup>
-          <InputGroupAddon><i class="pi pi-search"></i></InputGroupAddon>
-          <InputText
-            v-model="busquedaPantalla"
-            type="text"
-            placeholder="Buscar por nombre, código SKU, marca o modelo"
-          />
-        </InputGroup>
-        <small v-if="busquedaPantalla.trim()" class="text-muted">
-          {{ pantallasFiltradas.length }} de {{ pantallas.length }} pantallas
-        </small>
-      </div>
-
       <!-- Selección de Pantalla y Cantidad -->
       <div class="row g-2 align-articulos-end">
-        <div class="col-12 col-md-6">
+        <div class="col-8">
           <label class="fw-semibold d-block mb-1">Pantalla</label>
           <Select
             v-model="idPantalla"
-            :options="pantallasFiltradas"
+            :options="pantallas"
             optionLabel="nombre"
             optionValue="id"
+            :filter="true"
+            :filterFields="['nombre', 'codigo', 'modelo.nombre', 'modelo.marca.nombre']"
+            filterPlaceholder="Nombre, código SKU, marca o modelo"
             placeholder="Seleccione pantalla"
             class="w-100"
           >
@@ -673,19 +664,16 @@ async function guardarCambios() {
               </div>
             </template>
           </Select>
-          <small v-if="pantallasFiltradas.length === 0" class="text-muted">
-            No se encontraron pantallas con esa búsqueda.
-          </small>
-          <small v-else-if="idPantalla" class="text-muted d-block mt-1">
+          <small v-if="idPantalla" class="text-muted d-block mt-1">
             Stock en {{ etiquetaSucursal }}:
             <span class="fw-bold">{{ stockPantallaSeleccionada }}</span> unidad(es)
           </small>
         </div>
-        <div class="col-6 col-md-3">
-          <label class="fw-semibold d-block mb-1">Cantidad a sumar</label>
+        <div class="col-4">
+          <label class="fw-semibold d-block mb-1">Cant.</label>
           <InputNumber v-model="cantidad" :min="1" inputClass="w-100 text-center" class="w-100" />
         </div>
-        <div class="col-6 col-md-3">
+        <div class="col-12 mt-2">
           <Button type="button" label="+ Añadir / Sumar" class="w-100" @click="agregarItem" />
         </div>
       </div>
@@ -740,7 +728,7 @@ async function guardarCambios() {
       </div>
 
       <div class="row g-2 align-articulos-end">
-        <div class="col-12 col-md-6">
+        <div class="col-7">
           <label class="fw-semibold d-block mb-1">Método de pago</label>
           <Select
             v-model="tipoPago"
@@ -750,9 +738,17 @@ async function guardarCambios() {
             class="w-100"
           />
         </div>
-        <div class="col-12 col-md-6 d-flex align-articulos-center gap-2 pb-2">
-          <Checkbox v-model="generarFactura" :binary="true" inputId="facturaCheck" />
-          <label for="facturaCheck" class="mb-0 fw-semibold">Generar factura al guardar</label>
+
+        <!-- La cuenta de destino solo aplica a la transferencia -->
+        <div v-if="tipoPago === 'TRANSFERENCIA BANCARIA'" class="col-5">
+          <label class="fw-semibold d-block mb-1">Cuenta de destino</label>
+          <Select
+            v-model="cuentaDestino"
+            :options="OPCIONES_TRANSFERENCIA"
+            optionLabel="banco"
+            optionValue="id"
+            class="w-100"
+          />
         </div>
       </div>
 
@@ -760,11 +756,18 @@ async function guardarCambios() {
       <DetallePago
         ref="panelPago"
         :tipo-pago="tipoPago"
+        :opcion-transferencia="cuentaDestino"
         :total="totalVenta"
         :nota-efectivo="'Cobra en caja en ' + etiquetaSucursal + ' y entrega el cambio.'"
       />
 
-      <div class="text-end fw-bold fs-5">Total Venta: Bs. {{ totalVenta.toFixed(2) }}</div>
+      <div class="d-flex justify-content-between align-items-center gap-2 flex-wrap">
+        <div class="d-flex align-items-center gap-2">
+          <Checkbox v-model="generarFactura" :binary="true" inputId="facturaCheck" />
+          <label for="facturaCheck" class="mb-0 fw-semibold">Generar factura al guardar</label>
+        </div>
+        <div class="fw-bold fs-5">Total Venta: Bs. {{ totalVenta.toFixed(2) }}</div>
+      </div>
 
       <div class="d-flex justify-content-end gap-2">
         <Button
